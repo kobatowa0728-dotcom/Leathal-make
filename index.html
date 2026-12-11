@@ -229,15 +229,35 @@
       </div>
 
       <div class="flex flex-col items-end gap-1.5">
-        <div class="bg-black/70 border border-slate-700/80 rounded-lg px-3 py-2 backdrop-blur-md shadow-xl text-right">
-          <div class="mono text-sm sm:text-base font-bold text-emerald-400">
-            所持金: <span id="hud-money">60</span>￥
+        <div id="hud-top-right-row" class="flex items-start gap-2">
+          <!-- タッチ操作用：円形HP(赤)・スタミナ(青)ゲージ -->
+          <div id="hud-bars-touch" class="hidden flex items-center justify-center gap-2 bg-black/70 border border-slate-700/80 rounded-lg px-2 py-1.5 backdrop-blur-md shadow-xl">
+            <div class="relative w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center">
+              <svg class="w-full h-full" viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(127,29,29,0.45)" stroke-width="6" />
+                <circle id="hud-hp-circle-ring" cx="32" cy="32" r="26" fill="none" stroke="#ef4444" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="0" transform="rotate(-90 32 32)" />
+              </svg>
+              <span id="hud-hp-circle-val" class="absolute mono text-[10px] font-black text-rose-200">100%</span>
+            </div>
+            <div class="relative w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center">
+              <svg class="w-full h-full" viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(30,58,138,0.45)" stroke-width="6" />
+                <circle id="hud-stamina-circle-ring" cx="32" cy="32" r="26" fill="none" stroke="#3b82f6" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="0" transform="rotate(-90 32 32)" />
+              </svg>
+              <span id="hud-stamina-circle-val" class="absolute mono text-[10px] font-black text-sky-200">100%</span>
+            </div>
           </div>
-          <div class="mono text-xs sm:text-sm font-semibold text-amber-300">
-            ノルマ: <span id="hud-quota-current">0</span>￥ / <span id="hud-quota-target">120</span>￥
-          </div>
-          <div class="text-[10px] text-slate-400 mt-0.5">
-            選択中マップ: <span id="hud-selected-map" class="text-sky-300 font-semibold">月面基地</span>
+
+          <div class="bg-black/70 border border-slate-700/80 rounded-lg px-3 py-2 backdrop-blur-md shadow-xl text-right">
+            <div class="mono text-sm sm:text-base font-bold text-emerald-400">
+              所持金: <span id="hud-money">60</span>￥
+            </div>
+            <div class="mono text-xs sm:text-sm font-semibold text-amber-300">
+              ノルマ: <span id="hud-quota-current">0</span>￥ / <span id="hud-quota-target">120</span>￥
+            </div>
+            <div class="text-[10px] text-slate-400 mt-0.5">
+              選択中マップ: <span id="hud-selected-map" class="text-sky-300 font-semibold">月面基地</span>
+            </div>
           </div>
         </div>
         <div class="flex flex-col items-end gap-1.5 pointer-events-auto relative z-30">
@@ -255,23 +275,6 @@
     </div>
 
     <div class="flex flex-col items-center gap-2">
-      <!-- タッチ操作用：円形HP(赤)・スタミナ(青)ゲージ -->
-      <div id="hud-bars-touch" class="hidden flex items-center justify-center gap-4 bg-black/55 border border-slate-800/80 rounded-2xl px-3.5 py-1.5 backdrop-blur-sm">
-        <div class="relative w-14 h-14 flex items-center justify-center">
-          <svg class="w-14 h-14" viewBox="0 0 64 64">
-            <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(127,29,29,0.45)" stroke-width="6" />
-            <circle id="hud-hp-circle-ring" cx="32" cy="32" r="26" fill="none" stroke="#ef4444" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="0" transform="rotate(-90 32 32)" />
-          </svg>
-          <span id="hud-hp-circle-val" class="absolute mono text-[11px] font-black text-rose-200">100%</span>
-        </div>
-        <div class="relative w-14 h-14 flex items-center justify-center">
-          <svg class="w-14 h-14" viewBox="0 0 64 64">
-            <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(30,58,138,0.45)" stroke-width="6" />
-            <circle id="hud-stamina-circle-ring" cx="32" cy="32" r="26" fill="none" stroke="#3b82f6" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="0" transform="rotate(-90 32 32)" />
-          </svg>
-          <span id="hud-stamina-circle-val" class="absolute mono text-[11px] font-black text-sky-200">100%</span>
-        </div>
-      </div>
 
       <div id="hud-bars-desktop" class="w-full max-w-md flex items-center justify-between gap-3 bg-black/70 border border-slate-800 rounded-lg px-3 py-1.5 backdrop-blur-md">
         <div class="flex-1">
@@ -1923,7 +1926,6 @@
       sfx.playHeal();
       updateBatteryHUD(true);
       saveCurrentSlot();
-      showToast('⚡ 充電ステーションで装備を100%充電しました！', 'border-emerald-400 text-emerald-200');
     }
 
     function useMedPod() {
@@ -1932,7 +1934,6 @@
       state.money -= 15;
       state.hp = 100;
       sfx.playHeal();
-      showToast('医療ポッドでHPを100まで回復しました！', 'border-sky-400 text-sky-200');
       saveCurrentSlot(true); updateHUD();
     }
 
@@ -2349,7 +2350,6 @@
         });
       }
       sfx.playSwing();
-      showToast(`${item.name} をドロップした`);
       updateHUD();
     }
 
@@ -2382,7 +2382,6 @@
         }
         if (mpState.connected) mpSend({ type: 'item_pickup', id: rec.id });
         sfx.playPickup();
-        showToast(`${rec.itemData.name} を拾った`);
         updateHUD();
       }
     }
@@ -3905,7 +3904,7 @@
         g.add(box, lid, crank, legL, legR, skull, je1, je2, grin);
         g.userData.animParts = { type: 'jester', box, lid, crank, legL, legR, skull, je1, je2, grin };
       }
-      g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+      g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
       applyLowPolyPass(g);
       return g;
     }
@@ -4724,14 +4723,14 @@
         scrapObjects.push({ id: s.id, ref: s, data: s.data, mesh, pos: new THREE.Vector3(s.x, floorY, s.z) });
       });
 
-      currentDungeon.enemyConfigs.forEach(ec => {
+      currentDungeon.enemyConfigs.forEach((ec, cfgIdx) => {
         if (ec.hp <= 0) return;
         const ey = ec.y ?? 0;
         const mesh = createEnemyMesh(ec.type);
         mesh.position.set(ec.x, ey, ec.z);
         worldGroup.add(mesh);
         enemies.push({
-          ref: ec, type: ec.type, name: ec.name, mesh,
+          cfgIdx, ref: ec, type: ec.type, name: ec.name, mesh,
           pos: new THREE.Vector3(ec.x, ey, ec.z),
           hp: ec.hp, speed: ec.speed, stunTimer: 0
         });
@@ -4791,7 +4790,6 @@
       if (mpState.connected) mpSend({ type: 'radio_place', id, phase: state.phase, x: pos.x, z: pos.z });
 
       sfx.playClick();
-      showToast('ラジオを地面に設置しました（敵を惹きつけます！）', 'border-purple-400 text-purple-200');
       updateHUD();
     }
 
@@ -4814,7 +4812,6 @@
       sfx.playPickup();
       if (!placedRadios.some(pr => pr.active) && !state.radioOn) sfx.setRadioPlaying(false);
       if (!fromNet && mpState.connected) mpSend({ type: 'radio_pickup', id });
-      if (!fromNet) showToast('ラジオを回収しました');
       updateHUD();
     }
 
@@ -4858,12 +4855,9 @@
           saveCurrentSlot(true); showToast(`${MAPS[state.selectedMap].name} に着陸しました！外へ出て探索してください。`);
         });
       } else if (state.phase === 'ship_landed') {
-        if (mpState.connected && mpState.role === 'guest') {
-          showToast('離陸はホストのみ操作できます', 'border-amber-400 text-amber-200');
-          return;
-        }
-        if (mpState.connected && mpState.role === 'host') {
-          mpBroadcast({ type: 'takeoff' });
+        if (state.inCutscene) return;
+        if (mpState.connected) {
+          mpSend({ type: 'takeoff' });
         }
         revivePlayerForNewDay();
         playCutscene('takeoff', () => {
@@ -5372,14 +5366,12 @@
           state.radioOn = true;
           sfx.playClick();
           sfx.setRadioPlaying(true);
-          showToast('📻 ラジオON：もう一度使用するとその場に設置（破棄）します');
         } else if (state.phase === 'indoor' || state.phase === 'outdoor') {
           dropRadioDecoy();
         } else {
           state.radioOn = false;
           sfx.playClick();
           sfx.setRadioPlaying(placedRadios.some(r => r.active));
-          showToast('ラジオOFF（屋外・施設内では2回目の使用で設置できます）');
         }
       } else if (item.id === 'medkit') {
         if (state.hp >= 100) { showToast('HPはすでに満タンです', 'border-sky-400 text-sky-200'); return; }
@@ -5387,7 +5379,6 @@
         state.inventory.splice(state.selectedSlot, 1);
         if (state.selectedSlot >= state.inventory.length) state.selectedSlot = Math.max(0, state.inventory.length - 1);
         sfx.playHeal();
-        showToast('回復キットを使用し、HPが50回復した！', 'border-emerald-400 text-emerald-200');
         updateHUD();
       } else if (item.id === 'scanner') {
         sfx.playScan();
@@ -5462,11 +5453,9 @@
       } else if (item.kind === 'scrap' && (item.shape === 'electric_piano' || item.shape === 'acoustic_guitar' || item.shape === 'music_box')) {
         const playing = sfx.toggleScrapSong(item.shape);
         const label = item.shape === 'electric_piano' ? '🎹 電子ピアノ' : (item.shape === 'acoustic_guitar' ? '🎸 アコギギター' : '🎶 オルゴール');
-        showToast(playing ? `${label}が自動で曲を奏で始めた！` : `${label}の演奏を止めた`, 'border-sky-400 text-sky-200');
       } else if (item.kind === 'scrap' && item.shape === 'penlight') {
         state.penlightOn = !state.penlightOn;
         sfx.playClick();
-        showToast(state.penlightOn ? '🪄 ペンライトON（赤→黄→緑に光ります）' : '🪄 ペンライトOFF', 'border-amber-400 text-amber-200');
       } else if (item.id === 'shovel' || (item.kind === 'scrap' && item.shape === 'iron_pipe')) {
         const isPipe = item.kind === 'scrap' && item.shape === 'iron_pipe';
         if (state.attackCooldown > 0) return;
@@ -5516,7 +5505,6 @@
         mpSend({ type: 'walkie_ptt', id: mpState.myId, talking: canTalk });
       }
       if (canTalk) {
-        showToast('📟 トランシーバー送信中（離すと終了）', 'border-emerald-400 text-emerald-200');
       }
     }
 
@@ -5642,6 +5630,19 @@
       const touchBars = document.getElementById('hud-bars-touch');
       if (deskBars) deskBars.classList.toggle('hidden', state.touchMode);
       if (touchBars) touchBars.classList.toggle('hidden', !state.touchMode);
+      const batHud = document.getElementById('battery-hud');
+      const topRightRow = document.getElementById('hud-top-right-row');
+      const toastCont = document.getElementById('toast-container');
+      if (batHud && topRightRow && touchBars) {
+        const wasHidden = batHud.classList.contains('hidden');
+        if (state.touchMode) {
+          topRightRow.insertBefore(batHud, touchBars);
+          batHud.className = `${wasHidden ? 'hidden ' : ''}pointer-events-none bg-black/75 border border-emerald-500/75 rounded-lg px-2 py-1.5 backdrop-blur-md shadow-xl min-w-[96px]`;
+        } else {
+          if (toastCont && toastCont.parentNode) toastCont.parentNode.insertBefore(batHud, toastCont);
+          batHud.className = `${wasHidden ? 'hidden ' : ''}fixed right-4 top-1/2 -translate-y-1/2 z-20 pointer-events-none bg-black/85 border-2 border-emerald-500/75 rounded-xl px-3 py-2.5 backdrop-blur-md shadow-xl min-w-[132px]`;
+        }
+      }
       syncSettingsToggles();
     }
 
@@ -6386,7 +6387,6 @@
       });
       if (sc.data.twoHanded) state.selectedSlot = state.inventory.length - 1;
       sfx.playPickup();
-      showToast(`${sc.data.name} (${sc.data.price}￥) を回収した！`);
       if (!fromNet && mpState.connected) mpSend({ type: 'scrap_collect', scrapId: sc.id });
       updateHUD();
     }
@@ -6875,7 +6875,7 @@
         if (state.flashlightOn) {
           const flItem = (curIt && curIt.id === 'flashlight') ? curIt : state.inventory.find(i => i.id === 'flashlight' && (i.battery ?? 100) > 0);
           if (flItem) {
-            flItem.battery = Math.max(0, (flItem.battery ?? 100) - dt * 1.4);
+            flItem.battery = Math.max(0, (flItem.battery ?? 100) - dt * 0.46);
             if (flItem.battery <= 0) {
               flItem.battery = 0;
               state.flashlightOn = false;
@@ -6965,29 +6965,56 @@
 
       const isGuestMP = mpState.connected && mpState.role === 'guest';
       enemies.forEach((en, idx) => {
+        if (en.hp <= 0) return;
         const distToPlayerCheck = en.pos.distanceTo(playerRig.position);
         nearestEnemyDist = Math.min(nearestEnemyDist, distToPlayerCheck);
         if (isGuestMP) {
+          if (en.mesh.parent !== worldGroup) worldGroup.add(en.mesh);
+          en.mesh.visible = true;
+          en.mesh.position.lerp(en.pos, 0.35);
           animateEnemyMesh(en, idx, !!en._isMoving, en.stunTimer > 0);
-          if (distToPlayerCheck < 1.15 && state.hitInvuln <= 0) {
+          if (distToPlayerCheck < 1.15 && state.hitInvuln <= 0 && !state.isDead) {
             sfx.playEnemyRoar();
             applyDamage(34, `${en.name} に攻撃された！`);
           }
           return;
         }
-        let targetPos = playerRig.position;
+        if (en.mesh.parent !== worldGroup) worldGroup.add(en.mesh);
+        en.mesh.visible = true;
+
+        // Target nearest alive indoor player (host or guest)
+        let targetPos = new THREE.Vector3(en.pos.x, en.pos.y, en.pos.z);
+        let hasTarget = false;
+        let bestTargetDist = Infinity;
+        if (!state.isDead && state.phase === 'indoor') {
+          targetPos.copy(playerRig.position);
+          bestTargetDist = en.pos.distanceTo(playerRig.position);
+          hasTarget = true;
+        }
+        if (mpState.connected) {
+          remotePlayers.forEach(rp => {
+            if (!rp.dead && rp.phase === 'indoor') {
+              const d = Math.hypot(rp.x - en.pos.x, rp.y - en.pos.y, rp.z - en.pos.z);
+              if (d < bestTargetDist) {
+                bestTargetDist = d;
+                targetPos.set(rp.x, rp.y, rp.z);
+                hasTarget = true;
+              }
+            }
+          });
+        }
         let attractedToDecoy = false;
         if (activeDecoy && en.pos.distanceTo(activeDecoy.pos) < 24) {
-          targetPos = activeDecoy.pos;
+          targetPos.copy(activeDecoy.pos);
           attractedToDecoy = true;
+          hasTarget = true;
         }
 
         const toTarget = targetPos.clone().sub(en.pos);
         toTarget.y = 0;
         const distToTarget = toTarget.length();
-        const sameFloor = Math.abs(en.pos.y - targetPos.y) < 2.6;
+        const sameFloor = hasTarget && Math.abs(en.pos.y - targetPos.y) < 2.6;
         const distToPlayer = en.pos.distanceTo(playerRig.position);
-        nearestEnemyDist = Math.min(nearestEnemyDist, distToPlayer);
 
         if (en.stunTimer > 0) {
           en.stunTimer -= dt;
@@ -6995,14 +7022,15 @@
           return;
         }
 
-        const dirToTarget = toTarget.clone().normalize();
+        const dirToTarget = distToTarget > 0.001 ? toTarget.clone().normalize() : new THREE.Vector3(0, 0, 1);
         const toEnemyFlat = en.pos.clone().sub(playerRig.position);
         toEnemyFlat.y = 0;
         const distFlat = toEnemyFlat.length();
-        const playerLookingAt = Math.abs(en.pos.y - playerRig.position.y) < 2.6 && distFlat > 0.001 && lookDir.dot(toEnemyFlat.divideScalar(distFlat)) > 0.35 && distToPlayer < 26;
-        const detectRange = state.radioOn ? 24 : 16;
+        const playerLookingAt = !state.isDead && Math.abs(en.pos.y - playerRig.position.y) < 2.6 && distFlat > 0.001 && lookDir.dot(toEnemyFlat.divideScalar(distFlat)) > 0.35 && distToPlayer < 26;
+        const detectRange = state.radioOn ? 24 : 18;
 
         let moveSpd = 0;
+        let isPatrolling = false;
         if (en.type === 'coilhead') {
           if (!playerLookingAt && sameFloor && (attractedToDecoy || distToTarget < detectRange + 2)) {
             moveSpd = attractedToDecoy ? en.speed * 0.85 : en.speed;
@@ -7019,19 +7047,61 @@
           if (sameFloor && distToTarget < detectRange) moveSpd = en.speed;
         }
 
-        if (moveSpd > 0 && distToTarget > 0.85) {
-          en.pos.addScaledVector(dirToTarget, moveSpd * dt);
+        // Idle patrol when not chasing so enemies don't freeze in place
+        if (moveSpd === 0 && en.type !== 'coilhead') {
+          isPatrolling = true;
+          moveSpd = en.speed * 0.34;
+          en._patrolTimer = (en._patrolTimer || 0) - dt;
+          if (en._patrolTimer <= 0 || en._patrolAngle === undefined) {
+            en._patrolAngle = Math.random() * Math.PI * 2;
+            en._patrolTimer = 2.5 + Math.random() * 2.5;
+          }
+        }
+
+        let moved = false;
+        if (moveSpd > 0 && (isPatrolling || distToTarget > 0.85)) {
+          const moveDir = isPatrolling
+            ? new THREE.Vector3(Math.cos(en._patrolAngle), 0, Math.sin(en._patrolAngle))
+            : dirToTarget;
+          const prevX = en.pos.x, prevZ = en.pos.z;
+          const stepDist = moveSpd * dt;
+          en.pos.addScaledVector(moveDir, stepDist);
           resolveCollision(en.pos, 0.45);
+          let actualMove = Math.hypot(en.pos.x - prevX, en.pos.z - prevZ);
+          if (actualMove < stepDist * 0.25) {
+            if (isPatrolling) {
+              en._patrolAngle += Math.PI * (0.6 + Math.random() * 0.8);
+            } else {
+              // Wall-sliding around obstacles/doorframes
+              en._slideSign = en._slideSign || 1;
+              const perp = new THREE.Vector3(-moveDir.z * en._slideSign, 0, moveDir.x * en._slideSign);
+              en.pos.set(prevX, en.pos.y, prevZ);
+              en.pos.addScaledVector(perp, stepDist * 0.9);
+              resolveCollision(en.pos, 0.45);
+              actualMove = Math.hypot(en.pos.x - prevX, en.pos.z - prevZ);
+              if (actualMove < stepDist * 0.2) {
+                en._slideSign *= -1;
+                en.pos.set(prevX, en.pos.y, prevZ);
+                en.pos.addScaledVector(perp, -stepDist * 0.9);
+                resolveCollision(en.pos, 0.45);
+              }
+            }
+          }
           const egy = getGroundHeightFn(en.pos.x, en.pos.z, en.pos.y);
           if (egy >= -0.2) en.pos.y = egy;
           en.mesh.position.set(en.pos.x, en.pos.y, en.pos.z);
-          en.mesh.lookAt(targetPos.x, en.pos.y, targetPos.z);
+          if (isPatrolling) {
+            en.mesh.lookAt(en.pos.x + moveDir.x, en.pos.y, en.pos.z + moveDir.z);
+          } else {
+            en.mesh.lookAt(targetPos.x, en.pos.y, targetPos.z);
+          }
           en.ref.x = en.pos.x; en.ref.y = en.pos.y; en.ref.z = en.pos.z;
           en.ref.floor = en.pos.y >= 3.0 ? 2 : 1;
+          moved = Math.hypot(en.pos.x - prevX, en.pos.z - prevZ) > 0.002;
         }
 
-        animateEnemyMesh(en, idx, moveSpd > 0 && distToTarget > 0.85, false);
-        if (distToPlayer < 1.15 && state.hitInvuln <= 0) {
+        animateEnemyMesh(en, idx, moved, false);
+        if (distToPlayer < 1.15 && state.hitInvuln <= 0 && !state.isDead) {
           sfx.playEnemyRoar();
           applyDamage(34, `${en.name} に攻撃された！`);
         }
@@ -7466,7 +7536,9 @@
           updateHUD();
           showToast(`${MAPS[msg.mapId].name} に着陸しました！`);
         });
-      } else if (msg.type === 'takeoff' && mpState.role === 'guest') {
+      } else if (msg.type === 'takeoff') {
+        if (mpState.role === 'host') mpBroadcast({ type: 'takeoff' }, senderId);
+        if (state.phase !== 'ship_landed' || state.inCutscene) return;
         revivePlayerForNewDay();
         playCutscene('takeoff', () => {
           placedRadios = [];
@@ -7610,24 +7682,27 @@
       } else if (msg.type === 'enemies_sync' && mpState.role === 'guest') {
         if (state.phase !== 'indoor' || !Array.isArray(msg.list)) return;
         msg.list.forEach((ed, idx) => {
-          let en = enemies[idx];
+          const targetIdx = (ed.idx !== undefined) ? ed.idx : idx;
+          let en = enemies.find(e => e.cfgIdx === targetIdx) || enemies[idx];
           if (!en && ed.hp > 0) {
             const mesh = createEnemyMesh(ed.type);
             worldGroup.add(mesh);
-            const ec = { type: ed.type, name: ed.name, hp: ed.hp, speed: 3.5, floor: ed.floor, x: ed.x, y: ed.y, z: ed.z };
+            const ec = { type: ed.type, name: ed.name, hp: ed.hp, speed: 3.8, floor: ed.floor, x: ed.x, y: ed.y, z: ed.z };
             if (currentDungeon) currentDungeon.enemyConfigs.push(ec);
-            en = { ref: ec, type: ed.type, name: ed.name, mesh, pos: new THREE.Vector3(ed.x, ed.y, ed.z), hp: ed.hp, speed: 3.5, stunTimer: 0 };
+            en = { cfgIdx: targetIdx, ref: ec, type: ed.type, name: ed.name, mesh, pos: new THREE.Vector3(ed.x, ed.y, ed.z), hp: ed.hp, speed: 3.8, stunTimer: 0 };
             enemies.push(en);
           }
           if (en) {
             en.hp = ed.hp; en.ref.hp = ed.hp;
             if (ed.hp <= 0) {
+              en.mesh.visible = false;
               worldGroup.remove(en.mesh);
             } else {
+              if (en.mesh.parent !== worldGroup) worldGroup.add(en.mesh);
+              en.mesh.visible = true;
               const movedDist = Math.hypot(ed.x - en.pos.x, ed.z - en.pos.z);
-              en._isMoving = movedDist > 0.02;
+              en._isMoving = movedDist > 0.015;
               en.pos.set(ed.x, ed.y, ed.z);
-              en.mesh.position.set(ed.x, ed.y, ed.z);
               en.mesh.rotation.y = ed.rotY || 0;
             }
           }
@@ -7740,7 +7815,6 @@
       audioEl.play().catch(() => {});
       vcState.audioNodes.set(peerId, { stream: remoteStream, source, panner, gain, wetGain, audioEl, useDirectAudio });
       const rp = remotePlayers.get(peerId);
-      showToast(`🔊 ${rp ? rp.name : '仲間'} のVC音声に接続しました`, 'border-emerald-400 text-emerald-200');
     }
 
     function callPeerForVC(peerId) {
@@ -7916,15 +7990,12 @@
             if (mpState.role === 'guest' && mpState.hostConn && mpState.hostConn.peer) {
               callPeerForVC(mpState.hostConn.peer);
             }
-            showToast('🎙️ 近接VC: ON（近くの仲間に声が届きます）', 'border-emerald-400 text-emerald-200');
           } else {
-            showToast('🎙️ VC: ON（マルチプレイ接続時に通話が開始されます）', 'border-emerald-400 text-emerald-200');
           }
         } catch (setupErr) {
           vcState.localStream = rawStream;
           vcState.enabled = true;
           updateVCButtonUI();
-          showToast('🎙️ VC: ON（標準マイクモード）', 'border-emerald-400 text-emerald-200');
         }
       } else {
         vcState.enabled = false;
@@ -7941,42 +8012,73 @@
         if (vcState.silentGain) { try { vcState.silentGain.disconnect(); } catch (e) {} vcState.silentGain = null; }
         if (mpState.connected) mpSend({ type: 'vc_status', id: mpState.myId, active: false });
         updateVCButtonUI();
-        showToast('🎙️ ボイスチャット: OFF', 'border-slate-500 text-slate-200');
       }
     }
 
     function updateProximityVC() {
       if (vcState.audioNodes.size === 0) return;
-      const rightX = Math.cos(playerRig.rotation.y);
-      const rightZ = -Math.sin(playerRig.rotation.y);
+      let listenX = playerRig.position.x, listenY = playerRig.position.y, listenZ = playerRig.position.z;
+      let listenRotY = playerRig.rotation.y;
+      let listenPhase = state.phase;
+      if (state.isDead && state.spectating && state.spectateTargetId) {
+        const specTarget = remotePlayers.get(state.spectateTargetId);
+        if (specTarget && !specTarget.dead) {
+          listenX = specTarget.x; listenY = specTarget.y; listenZ = specTarget.z;
+          listenRotY = specTarget.rotY || 0;
+          listenPhase = specTarget.phase || state.phase;
+        }
+      }
+      const rightX = Math.cos(listenRotY);
+      const rightZ = -Math.sin(listenRotY);
       const mv = Math.max(0.15, (appSettings.volume ?? 80) / 100);
-      const localWalkie = state.inventory.some(i => i.id === 'walkie' && (i.battery ?? 100) > 0);
+      const localWalkie = !state.isDead && state.inventory.some(i => i.id === 'walkie' && (i.battery ?? 100) > 0);
       vcState.audioNodes.forEach((node, peerId) => {
         const rp = remotePlayers.get(peerId);
-        const sameShip = rp && (state.phase === 'ship_orbit' || state.phase === 'ship_landed') && (rp.phase === 'ship_orbit' || rp.phase === 'ship_landed');
-        const samePhase = rp && (rp.phase === state.phase || sameShip);
-        const sameLife = rp && (!!rp.dead === !!state.isDead);
-        const walkieLink = !!(rp && localWalkie && rp.walkieTalking && sameLife);
-        const paLink = !!(rp && rp.paBroadcasting && state.phase === 'indoor' && rp.phase === 'indoor' && sameLife);
         let targetGain = 0;
         let pan = 0;
-        if (rp && sameLife && (samePhase || walkieLink || paLink)) {
-          if (samePhase) {
-            const dx = rp.x - playerRig.position.x;
-            const dy = rp.y - playerRig.position.y;
-            const dz = rp.z - playerRig.position.z;
-            const dist = Math.hypot(dx, dy, dz);
-            const norm = Math.max(0, Math.min(1, 1 - (dist - 2.5) / 19.5));
-            targetGain = norm * norm * mv;
-            const flatD = Math.hypot(dx, dz) || 1;
-            pan = Math.max(-1, Math.min(1, (dx * rightX + dz * rightZ) / flatD));
-          }
-          if (walkieLink) {
-            targetGain = Math.max(targetGain, 0.85 * mv);
-          }
-          if (paLink) {
-            targetGain = Math.max(targetGain, 0.95 * mv);
-            pan = 0;
+        if (rp) {
+          if (state.isDead) {
+            if (rp.dead) {
+              targetGain = 0.85 * mv;
+              pan = 0;
+            } else {
+              const sameShip = (listenPhase === 'ship_orbit' || listenPhase === 'ship_landed') && (rp.phase === 'ship_orbit' || rp.phase === 'ship_landed');
+              const samePhase = (rp.phase === listenPhase || sameShip);
+              if (samePhase) {
+                const dx = rp.x - listenX;
+                const dy = rp.y - listenY;
+                const dz = rp.z - listenZ;
+                const dist = Math.hypot(dx, dy, dz);
+                const norm = Math.max(0, Math.min(1, 1 - (dist - 2.5) / 19.5));
+                targetGain = norm * norm * mv;
+                const flatD = Math.hypot(dx, dz) || 1;
+                pan = Math.max(-1, Math.min(1, (dx * rightX + dz * rightZ) / flatD));
+              }
+              if (rp.paBroadcasting && listenPhase === 'indoor' && rp.phase === 'indoor') {
+                targetGain = Math.max(targetGain, 0.95 * mv);
+                pan = 0;
+              }
+            }
+          } else if (!rp.dead) {
+            const sameShip = (listenPhase === 'ship_orbit' || listenPhase === 'ship_landed') && (rp.phase === 'ship_orbit' || rp.phase === 'ship_landed');
+            const samePhase = (rp.phase === listenPhase || sameShip);
+            const walkieLink = !!(localWalkie && rp.walkieTalking);
+            const paLink = !!(rp.paBroadcasting && listenPhase === 'indoor' && rp.phase === 'indoor');
+            if (samePhase) {
+              const dx = rp.x - listenX;
+              const dy = rp.y - listenY;
+              const dz = rp.z - listenZ;
+              const dist = Math.hypot(dx, dy, dz);
+              const norm = Math.max(0, Math.min(1, 1 - (dist - 2.5) / 19.5));
+              targetGain = norm * norm * mv;
+              const flatD = Math.hypot(dx, dz) || 1;
+              pan = Math.max(-1, Math.min(1, (dx * rightX + dz * rightZ) / flatD));
+            }
+            if (walkieLink) targetGain = Math.max(targetGain, 0.85 * mv);
+            if (paLink) {
+              targetGain = Math.max(targetGain, 0.95 * mv);
+              pan = 0;
+            }
           }
         }
         if (node.useDirectAudio && node.audioEl) {
@@ -7986,7 +8088,7 @@
           node.gain.gain.setTargetAtTime(targetGain, sfx.ctx.currentTime, 0.05);
         }
         if (node.wetGain && sfx.ctx) {
-          const indoorEcho = (state.phase === 'indoor' && rp && rp.phase === 'indoor' && targetGain > 0.02) ? targetGain * 0.45 : 0;
+          const indoorEcho = (listenPhase === 'indoor' && rp && !rp.dead && rp.phase === 'indoor' && targetGain > 0.02) ? targetGain * 0.45 : 0;
           node.wetGain.gain.setTargetAtTime(indoorEcho, sfx.ctx.currentTime, 0.05);
         }
       });
@@ -8153,7 +8255,8 @@
           mpState.enemySyncTimer = 0;
           mpBroadcast({
             type: 'enemies_sync',
-            list: enemies.map(en => ({
+            list: enemies.map((en, i) => ({
+              idx: en.cfgIdx ?? i,
               type: en.type, name: en.name, hp: en.hp, floor: en.ref.floor || 1,
               x: en.pos.x, y: en.pos.y, z: en.pos.z, rotY: en.mesh.rotation.y
             }))
@@ -8283,9 +8386,7 @@
       }
       if (next) {
         sfx.playPAChime();
-        showToast('📢 館内放送：使用中（VCで施設内全員に声が届きます）', 'border-rose-400 text-rose-200');
       } else {
-        showToast('📢 館内放送を終了しました', 'border-slate-500 text-slate-200');
       }
     }
 
@@ -8316,7 +8417,6 @@
       }
       state.emote = name;
       state.emoteTimer = 3.5;
-      showToast(`🎭 ${EMOTE_LABELS[name] || name}`, 'border-amber-400 text-amber-200');
       document.getElementById('emote-bar').classList.add('hidden');
     }
     document.getElementById('btn-emote-toggle').addEventListener('click', () => {
