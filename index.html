@@ -218,8 +218,15 @@
   <!-- HUD -->
   <div id="hud" class="hidden fixed inset-0 pointer-events-none z-20 p-3 sm:p-5 flex flex-col justify-between">
     <div class="flex items-start justify-between gap-2">
-      <div class="flex items-center gap-2">
+      <div class="flex flex-col items-start gap-1.5">
         <span id="hud-speaking-indicator" class="hidden inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-950/90 border border-emerald-400 text-[11px] font-bold text-emerald-300 mono animate-pulse shadow-lg">🎙️ 発言中</span>
+        <div id="vitals-hud" class="hidden bg-black/80 border border-emerald-500/60 rounded-lg px-2.5 py-2 backdrop-blur-md shadow-lg min-w-[148px]">
+          <div class="mono text-[10px] font-bold text-emerald-300 mb-1 flex items-center justify-between gap-2">
+            <span>💓 バイタルモニター</span>
+            <span class="text-[9px] text-emerald-400/80">LIVE</span>
+          </div>
+          <div id="vitals-hud-list" class="space-y-0.5 mono text-[11px]"></div>
+        </div>
       </div>
 
       <div class="flex flex-col items-end gap-1.5">
@@ -279,7 +286,7 @@
 
       <div id="inventory-bar" class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto"></div>
       <div id="kb-controls-hint" class="text-[10px] sm:text-[11px] text-slate-400 bg-black/55 px-2.5 py-0.5 rounded text-center">
-        [WASD]移動 / [Space]ジャンプ / [Shift]ダッシュ / [E]拾う・操作 / [Q]物理ドロップ / [1-5]選択 / [左クリック・F]使用 / [G]ラジオ設置
+        [WASD]移動 / [Space]ジャンプ / [Shift]ダッシュ / [E]拾う / [Q]物理ドロップ / [1-5]選択 / [左クリック・F]使用・設備操作 / [G]ラジオ設置
       </div>
     </div>
   </div>
@@ -853,22 +860,14 @@
           </div>
 
           <div class="pt-3 border-t border-emerald-500/30">
-            <div class="text-xs font-bold text-sky-300 mb-2">▶ 宇宙船 設備増設（永続設置）</div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div class="flex items-center justify-between p-2.5 rounded-lg border border-sky-500/50 bg-sky-950/20">
-                <div class="pr-2">
-                  <div class="font-bold text-xs sm:text-sm text-sky-300">🩺 医療ポッド増設</div>
-                  <div class="text-[11px] text-sky-200/70">船内に設置（15￥でHP全回復）。</div>
-                </div>
-                <button id="btn-buy-medpod" class="shrink-0 px-3 py-1.5 rounded bg-sky-500 hover:bg-sky-400 text-black font-bold text-xs mono">増設 (380￥)</button>
+            <div class="flex items-center justify-between p-3 rounded-lg border border-sky-500/60 bg-sky-950/25 gap-3">
+              <div>
+                <div id="pc-ship-upgrade-title" class="font-bold text-xs sm:text-sm text-sky-300">アップグレード Lv1/5</div>
+                <div class="text-[11px] text-sky-200/80 mt-0.5">新機能が宇宙船に増設されます。</div>
               </div>
-              <div class="flex items-center justify-between p-2.5 rounded-lg border border-cyan-500/50 bg-cyan-950/20">
-                <div class="pr-2">
-                  <div class="font-bold text-xs sm:text-sm text-cyan-300">📡 戦術モニター増設</div>
-                  <div class="text-[11px] text-cyan-200/70">その日の建物マップとスクラップ位置を表示。</div>
-                </div>
-                <button id="btn-buy-radar" class="shrink-0 px-3 py-1.5 rounded bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs mono">増設 (260￥)</button>
-              </div>
+              <button id="btn-upgrade-ship" class="shrink-0 px-3.5 py-2 rounded bg-sky-500 hover:bg-sky-400 text-black font-bold text-xs mono">
+                アップグレード (220￥)
+              </button>
             </div>
           </div>
         </div>
@@ -1158,14 +1157,20 @@
     }
     const sfx = new SoundEngine();
 
-    function makeProceduralTextures(type) {
+    function makeProceduralTextures(type, lowRes = false) {
       const size = 256;
+      const texSize = lowRes ? 128 : 256;
       const diffCanvas = document.createElement('canvas');
       const bumpCanvas = document.createElement('canvas');
-      diffCanvas.width = bumpCanvas.width = size;
-      diffCanvas.height = bumpCanvas.height = size;
+      diffCanvas.width = bumpCanvas.width = texSize;
+      diffCanvas.height = bumpCanvas.height = texSize;
       const dctx = diffCanvas.getContext('2d');
       const bctx = bumpCanvas.getContext('2d');
+      if (texSize !== size) {
+        const ratio = texSize / size;
+        dctx.scale(ratio, ratio);
+        bctx.scale(ratio, ratio);
+      }
 
       if (type === 'metal_panel') {
         dctx.fillStyle = '#28303a'; dctx.fillRect(0, 0, size, size);
@@ -1366,9 +1371,12 @@
 
     const TEX_CACHE = {};
     function getTex(name, rx = 1, ry = 1) {
-      if (!TEX_CACHE[name]) TEX_CACHE[name] = makeProceduralTextures(name);
-      const t = TEX_CACHE[name];
+      const lowRes = !!(typeof appSettings !== 'undefined' && appSettings?.lowPerf);
+      const cacheKey = `${name}_${lowRes ? '128' : '256'}`;
+      if (!TEX_CACHE[cacheKey]) TEX_CACHE[cacheKey] = makeProceduralTextures(name, lowRes);
+      const t = TEX_CACHE[cacheKey];
       const m = t.map.clone(); m.needsUpdate = true; m.repeat.set(rx, ry);
+      if (lowRes) return { map: m, bumpMap: null };
       const b = t.bumpMap.clone(); b.needsUpdate = true; b.repeat.set(rx, ry);
       return { map: m, bumpMap: b };
     }
@@ -1415,7 +1423,8 @@
       stamina: 100,
       inventory: [],
       selectedSlot: 0,
-      upgrades: { medpod: false, radar: false },
+      shipLevel: 1,
+      vitalsActive: false,
       flashlightOn: false,
       penlightOn: false,
       radioOn: false,
@@ -1515,12 +1524,14 @@
       }
     }
     function setRetroRendererSize() {
+      const lp = !!(typeof appSettings !== 'undefined' && appSettings?.lowPerf);
       const sc = Number((typeof appSettings !== 'undefined' && appSettings?.retroScale) || RETRO_SCALE);
       const isHighCrisp = sc >= 0.55;
-      const renderScale = isHighCrisp ? 1.0 : sc;
-      const rw = Math.max(240, Math.floor(window.innerWidth * renderScale));
-      const rh = Math.max(135, Math.floor(window.innerHeight * renderScale));
-      renderer.setPixelRatio(isHighCrisp ? Math.min(window.devicePixelRatio || 1, 2) : 1);
+      const baseScale = isHighCrisp ? 1.0 : sc;
+      const renderScale = lp ? baseScale * 0.78 : baseScale;
+      const rw = Math.max(200, Math.floor(window.innerWidth * renderScale));
+      const rh = Math.max(112, Math.floor(window.innerHeight * renderScale));
+      renderer.setPixelRatio((isHighCrisp && !lp) ? Math.min(window.devicePixelRatio || 1, 2) : 1);
       renderer.setSize(rw, rh, false);
       renderer.domElement.style.imageRendering = isHighCrisp ? 'auto' : 'pixelated';
     }
@@ -1532,15 +1543,67 @@
     container.appendChild(renderer.domElement);
 
     function applyLowPolyPass(root) {
+      const lp = !!(typeof appSettings !== 'undefined' && appSettings?.lowPerf);
+      const converted = lp ? new Map() : null;
+      const convertMat = (m) => {
+        if (!m) return m;
+        if ('flatShading' in m && !m.flatShading) {
+          m.flatShading = true;
+          m.needsUpdate = true;
+        }
+        if (lp && m.isMeshStandardMaterial) {
+          if (converted.has(m)) return converted.get(m);
+          const metal = typeof m.metalness === 'number' ? m.metalness : 0;
+          const darkFactor = Math.max(0.68, 1.0 - metal * 0.34);
+          const col = m.color ? m.color.clone().multiplyScalar(darkFactor) : new THREE.Color(0xffffff).multiplyScalar(darkFactor);
+          const lm = new THREE.MeshLambertMaterial({
+            color: col,
+            map: m.map || null,
+            emissive: m.emissive ? m.emissive.clone() : 0x000000,
+            emissiveIntensity: m.emissiveIntensity ?? 1,
+            transparent: !!m.transparent,
+            opacity: m.opacity ?? 1,
+            side: m.side ?? THREE.FrontSide,
+            vertexColors: !!m.vertexColors,
+            flatShading: true,
+            depthWrite: m.depthWrite !== false,
+            alphaTest: m.alphaTest || 0,
+            wireframe: !!m.wireframe,
+            fog: m.fog !== false
+          });
+          converted.set(m, lm);
+          return lm;
+        }
+        return m;
+      };
       root.traverse(obj => {
         if (obj.isMesh && obj.material) {
-          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-          mats.forEach(m => {
-            if (m && 'flatShading' in m && !m.flatShading) {
-              m.flatShading = true;
-              m.needsUpdate = true;
+          if (obj.userData._origMat === undefined) {
+            obj.userData._origMat = obj.material;
+            obj.userData._origCastShadow = obj.castShadow;
+            obj.userData._origReceiveShadow = obj.receiveShadow;
+          }
+          if (lp) {
+            obj.castShadow = false;
+            obj.receiveShadow = false;
+            const orig = obj.userData._origMat;
+            if (Array.isArray(orig)) {
+              obj.material = orig.map(convertMat);
+            } else {
+              obj.material = convertMat(orig);
             }
-          });
+          } else {
+            obj.material = obj.userData._origMat;
+            obj.castShadow = !!obj.userData._origCastShadow;
+            obj.receiveShadow = !!obj.userData._origReceiveShadow;
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach(m => {
+              if (m && 'flatShading' in m && !m.flatShading) {
+                m.flatShading = true;
+                m.needsUpdate = true;
+              }
+            });
+          }
         }
       });
     }
@@ -1556,6 +1619,9 @@
     const nightVisionLight = new THREE.PointLight(0x86efac, 0, 34);
     nightVisionLight.position.set(0, 1.6, 0);
     playerRig.add(nightVisionLight);
+    const playerAuraLight = new THREE.PointLight(0xcbd5e1, 0.48, 6.2, 1.6);
+    playerAuraLight.position.set(0, 1.45, 0);
+    playerRig.add(playerAuraLight);
 
     const debugState = {
       speedLevel: 1,
@@ -1835,6 +1901,38 @@
           ctx.fillStyle = '#34d399';
           ctx.font = 'bold 42px sans-serif';
           ctx.fillText(MAPS[state.selectedMap] ? MAPS[state.selectedMap].name : state.selectedMap, w / 2, 334);
+        } else if (mon.kind === 'vitals') {
+          ctx.strokeStyle = state.vitalsActive ? '#22c55e' : '#f43f5e';
+          ctx.lineWidth = 8;
+          ctx.strokeRect(10, 10, w - 20, h - 20);
+          ctx.fillStyle = state.vitalsActive ? '#4ade80' : '#fda4af';
+          ctx.font = 'bold 22px monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText('CREW VITALS // バイタル', 24, 48);
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+          ctx.fillRect(24, 64, w - 48, 3);
+          if (!state.vitalsActive) {
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = 'bold 24px sans-serif';
+            ctx.fillText('本日未起動 (100￥)', 28, 136);
+            ctx.fillStyle = '#64748b';
+            ctx.font = '19px sans-serif';
+            ctx.fillText('使用ボタンで起動すると', 28, 184);
+            ctx.fillText('全員の生死をリアルタイム表示', 28, 218);
+          } else {
+            const entries = getVitalsEntries();
+            entries.slice(0, 6).forEach((ent, idx) => {
+              const y = 106 + idx * 44;
+              ctx.fillStyle = ent.dead ? '#ef4444' : '#22c55e';
+              ctx.beginPath(); ctx.arc(38, y - 7, 8, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = ent.dead ? '#fda4af' : '#f8fafc';
+              ctx.font = 'bold 22px sans-serif';
+              ctx.fillText(ent.name.slice(0, 10), 58, y);
+              ctx.fillStyle = ent.dead ? '#f87171' : '#4ade80';
+              ctx.font = 'bold 20px monospace';
+              ctx.fillText(ent.dead ? 'DEAD' : 'ALIVE', w - 108, y);
+            });
+          }
         } else {
           ctx.strokeStyle = '#f59e0b';
           ctx.lineWidth = 8;
@@ -2040,6 +2138,7 @@
         shipMonitorDisplays.push({ kind: mIdx === 0 ? 'left' : 'right', canvas: mCan, ctx: mCtx, tex: mTex });
       });
       updateShipMonitorDisplays();
+      updateVitalsUI();
 
       // 3. High-detail Scrap Deposit Box (提出箱)
       const boxMat = new THREE.MeshStandardMaterial({ map: hazTex.map, bumpMap: hazTex.bumpMap, bumpScale: 0.04, roughness: 0.5, metalness: 0.45 });
@@ -2063,8 +2162,8 @@
         onInteract: () => depositScrapToBox()
       });
 
-      // 4. High-detail MedPod (医療ポッド)
-      if (state.upgrades.medpod) {
+      // 4. High-detail MedPod (Lv.2: 医療ポッド)
+      if ((state.shipLevel || 1) >= 2) {
         addWall(-3.1, 1.1, 1.0, 1.15, 2.2, 1.25, darkSteel);
         const podBase = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.62, 0.28, 8), ribMat);
         podBase.position.set(-2.95, 0.14, 1.0);
@@ -2081,15 +2180,15 @@
         medGlow.position.set(-2.2, 1.4, 1.0);
         worldGroup.add(medGlow);
         interactables.push({
-          pos: new THREE.Vector3(-2.1, 1.1, 1.0),
-          radius: 2.2,
-          label: '[E] 医療ポッドを使用する（15￥でHP全回復）',
+          pos: new THREE.Vector3(-2.6, 1.2, 1.0),
+          radius: 2.5,
+          label: '[使用] 医療ポッドを使用する（15￥でHP全回復）',
           onInteract: () => useMedPod()
         });
       }
 
-      // 5. High-detail Tactical Monitor (戦術モニター)
-      if (state.upgrades.radar) {
+      // 5. High-detail Tactical Monitor (Lv.3: 戦術モニター)
+      if ((state.shipLevel || 1) >= 3) {
         addWall(0, 1.4, -4.6, 2.15, 1.38, 0.32, darkSteel);
         const monVisor = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.1, 0.45), ribMat);
         monVisor.position.set(0, 2.1, -4.45);
@@ -2102,10 +2201,56 @@
         radarScreen.position.set(0, 1.44, -4.41);
         worldGroup.add(monVisor, monDesk, dishMast, radarScreen);
         interactables.push({
-          pos: new THREE.Vector3(0, 1.2, -3.7),
-          radius: 2.2,
-          label: '[E] 戦術モニターで建物マップ・スクラップ位置を見る',
+          pos: new THREE.Vector3(0, 1.4, -4.2),
+          radius: 2.5,
+          label: '[使用] 戦術モニターで建物マップ・スクラップ位置を見る',
           onInteract: () => openTacticalMonitor()
+        });
+      }
+
+      // 5.5 Teleporter (Lv.4: テレポーター - left-rear corner)
+      if ((state.shipLevel || 1) >= 4) {
+        addWall(-3.2, 0.25, 2.85, 1.1, 0.5, 1.1, darkSteel);
+        const tpPad = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 0.14, 12), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x38bdf8, emissiveIntensity: 0.7 }));
+        tpPad.position.set(-2.95, 0.54, 2.85);
+        const tpArch = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.07, 8, 16), ribMat);
+        tpArch.position.set(-2.95, 1.55, 2.85);
+        tpArch.rotation.y = Math.PI / 2;
+        const tpCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), new THREE.MeshBasicMaterial({ color: 0xa855f7 }));
+        tpCore.position.set(-2.95, 1.55, 2.85);
+        worldGroup.add(tpPad, tpArch, tpCore);
+        const tpGlow = new THREE.PointLight(0xa855f7, 1.1, 4.5);
+        tpGlow.position.set(-2.3, 1.4, 2.85);
+        worldGroup.add(tpGlow);
+        interactables.push({
+          pos: new THREE.Vector3(-2.75, 1.25, 2.85),
+          radius: 2.6,
+          label: '[使用] テレポーターを起動（建物内のランダムな部屋へ転送）',
+          onInteract: () => useTeleporter()
+        });
+      }
+
+      // 5.8 Vitals Monitor (Lv.5: バイタルモニター - right-rear corner)
+      if ((state.shipLevel || 1) >= 5) {
+        addWall(3.15, 0.65, 2.85, 0.9, 1.3, 1.1, darkSteel);
+        const vitBezel = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.85, 1.05), ribMat);
+        vitBezel.position.set(3.05, 1.72, 2.85);
+        const vCan = document.createElement('canvas');
+        vCan.width = 512; vCan.height = 384;
+        const vCtx = vCan.getContext('2d');
+        const vTex = new THREE.CanvasTexture(vCan);
+        const vitScreen = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.72, 0.92), new THREE.MeshBasicMaterial({ map: vTex }));
+        vitScreen.position.set(2.94, 1.72, 2.85);
+        const vitBtn = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.24), new THREE.MeshBasicMaterial({ color: state.vitalsActive ? 0x22c55e : 0xf43f5e }));
+        vitBtn.position.set(2.82, 1.34, 2.85);
+        worldGroup.add(vitBezel, vitScreen, vitBtn);
+        shipMonitorDisplays.push({ kind: 'vitals', canvas: vCan, ctx: vCtx, tex: vTex });
+        updateShipMonitorDisplays();
+        interactables.push({
+          pos: new THREE.Vector3(2.8, 1.45, 2.85),
+          radius: 2.6,
+          label: state.vitalsActive ? '[使用] バイタルモニターを確認する' : '[使用] バイタルを起動する（本日有効: 100￥）',
+          onInteract: () => useVitalsConsole()
         });
       }
 
@@ -2162,6 +2307,85 @@
       state.hp = 100;
       sfx.playHeal();
       saveCurrentSlot(true); updateHUD();
+    }
+
+    function getVitalsEntries() {
+      const list = [{
+        name: (appSettings && appSettings.playerName) ? appSettings.playerName : '自分',
+        dead: !!state.isDead
+      }];
+      remotePlayers.forEach(rp => {
+        list.push({ name: rp.name || '社員', dead: !!rp.dead });
+      });
+      return list;
+    }
+
+    function updateVitalsUI() {
+      const hudEl = document.getElementById('vitals-hud');
+      const listEl = document.getElementById('vitals-hud-list');
+      if (!hudEl || !listEl) return;
+      if ((state.shipLevel || 1) < 5 || !state.vitalsActive || state.isDead) {
+        hudEl.classList.add('hidden');
+        return;
+      }
+      hudEl.classList.remove('hidden');
+      const entries = getVitalsEntries();
+      listEl.innerHTML = entries.map(e =>
+        `<div class="flex items-center justify-between gap-3"><span class="${e.dead ? 'text-rose-300 line-through' : 'text-slate-100'}">${e.name}</span><span class="font-bold ${e.dead ? 'text-rose-400' : 'text-emerald-400'}">${e.dead ? '死亡' : '生存'}</span></div>`
+      ).join('');
+    }
+
+    function useTeleporter() {
+      if (state.phase !== 'ship_landed' || !currentDungeon || !currentDungeon.rooms) {
+        showToast('着陸中のみテレポーターを使用できます', 'border-amber-400 text-amber-200');
+        return;
+      }
+      const allRooms = Array.from(currentDungeon.rooms.values());
+      const safeRooms = allRooms.filter(r => r.type !== 'pit_room' && (r.gx !== 0 || r.gz !== 0 || r.floor !== 1));
+      const pool = safeRooms.length > 0 ? safeRooms : allRooms;
+      const target = pool[Math.floor(Math.random() * pool.length)];
+      if (!target) return;
+      const tx = target.gx * 8;
+      const ty = (target.floor - 1) * FLOOR_H;
+      const tz = target.gz * 8;
+      saveCurrentSlot(true);
+      sfx.playScan();
+      state.phase = 'indoor';
+      fadeTransition(() => {
+        buildIndoorWorld();
+        playerRig.position.set(tx, ty, tz);
+        playerRig.rotation.y = Math.random() * Math.PI * 2;
+        pitchObj.rotation.x = 0;
+        showToast('🌀 施設内のランダムな部屋へ転送しました！', 'border-purple-400 text-purple-200');
+      });
+    }
+
+    function useVitalsConsole() {
+      if (state.vitalsActive) {
+        updateVitalsUI();
+        updateShipMonitorDisplays();
+        showToast('💓 バイタルモニターは本日すでに稼働中です', 'border-emerald-400 text-emerald-200');
+        return;
+      }
+      if (state.money < 100) {
+        showToast('起動費用（100￥）が足りません', 'border-rose-500 text-rose-300');
+        return;
+      }
+      state.money -= 100;
+      state.vitalsActive = true;
+      sfx.playCash();
+      if (mpState.connected) mpSend({ type: 'economy_update', money: state.money, quota: state.quota, quotaTarget: state.quotaTarget, shipLevel: state.shipLevel, vitalsActive: true });
+      saveCurrentSlot(true);
+      updateHUD();
+      updateVitalsUI();
+      updateShipMonitorDisplays();
+      if (state.phase === 'ship_orbit' || state.phase === 'ship_landed') {
+        const px = playerRig.position.x, pz = playerRig.position.z, py = playerRig.rotation.y;
+        buildShipInterior(state.phase === 'ship_landed');
+        playerRig.position.set(px, 0, pz);
+        playerRig.rotation.y = py;
+      }
+      showToast('💓 バイタルモニターを起動しました（本日有効）', 'border-emerald-400 text-emerald-200');
     }
 
     function drawTacticalMapToCanvas(canvas) {
@@ -2376,24 +2600,7 @@
           }
         }
 
-        // Alive teammates inside facility on this floor
-        remotePlayers.forEach(rp => {
-          if (rp.dead || rp.phase !== 'indoor') return;
-          const rFl = (rp.y || 0) >= 3.0 ? 2 : 1;
-          if (rFl !== fl) return;
-          const p = worldToMap(rp.x, rp.z);
-          ctx.fillStyle = rp.color || '#38bdf8';
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 1.8;
-          ctx.stroke();
-          ctx.fillStyle = '#e0f2fe';
-          ctx.font = 'bold 9px monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText((rp.name || '味方').slice(0, 5), p.x, p.y - 8);
-        });
+
       });
     }
 
@@ -2457,7 +2664,7 @@
       const nextSurplus = Math.max(0, state.quota - state.quotaTarget);
       state.money += (nextSurplus - prevSurplus);
       sfx.playCash();
-      if (mpState.connected) mpSend({ type: 'economy_update', money: state.money, quota: state.quota, quotaTarget: state.quotaTarget, upgrades: state.upgrades });
+      if (mpState.connected) mpSend({ type: 'economy_update', money: state.money, quota: state.quota, quotaTarget: state.quotaTarget, shipLevel: state.shipLevel, vitalsActive: state.vitalsActive });
       saveCurrentSlot(); updateHUD();
     }
 
@@ -5074,7 +5281,7 @@
         }
         const seed = Math.floor(Math.random() * 0x7fffffff);
         if (mpState.connected && mpState.role === 'host') {
-          mpBroadcast({ type: 'land', mapId: state.selectedMap, seed, cycle: state.cycle, day: state.day, money: state.money, quota: state.quota, quotaTarget: state.quotaTarget, upgrades: state.upgrades });
+          mpBroadcast({ type: 'land', mapId: state.selectedMap, seed, cycle: state.cycle, day: state.day, money: state.money, quota: state.quota, quotaTarget: state.quotaTarget, shipLevel: state.shipLevel, vitalsActive: state.vitalsActive });
         }
         playCutscene('land', () => {
           state.phase = 'ship_landed';
@@ -5277,6 +5484,8 @@
       renderer.shadowMap.autoUpdate = !lp;
       flashlight.castShadow = !lp;
       if (dustParticles) dustParticles.visible = !lp;
+      if (typeof worldGroup !== 'undefined' && worldGroup) applyLowPolyPass(worldGroup);
+      if (typeof handGroup !== 'undefined' && handGroup) applyLowPolyPass(handGroup);
       camera.fov = Number(appSettings.fov || 72);
       camera.updateProjectionMatrix();
 
@@ -5353,7 +5562,7 @@
         selectedMap: state.selectedMap,
         hp: state.hp,
         inventory: state.inventory.map(i => ({ ...i })),
-        upgrades: { ...state.upgrades },
+        shipLevel: state.shipLevel || 1,
         updatedAt: Date.now()
       };
       writeSavesArray(arr);
@@ -5379,7 +5588,8 @@
         state.inventory.forEach(it => {
           if ((it.id === 'flashlight' || it.id === 'walkie') && typeof it.battery !== 'number') it.battery = 100;
         });
-        state.upgrades = saved.upgrades ? { medpod: !!saved.upgrades.medpod, radar: !!saved.upgrades.radar } : { medpod: false, radar: false };
+        state.shipLevel = saved.shipLevel ? Math.max(1, Math.min(5, saved.shipLevel)) : (saved.upgrades?.radar ? 3 : (saved.upgrades?.medpod ? 2 : 1));
+        state.vitalsActive = false;
       } else {
         state.cycle = 1;
         state.day = 1;
@@ -5388,8 +5598,10 @@
         state.quotaTarget = 120;
         state.selectedMap = 'moon';
         state.hp = 100;
+        state.vitalsActive = false;
         state.inventory = [];
-        state.upgrades = { medpod: false, radar: false };
+        state.shipLevel = 1;
+        state.vitalsActive = false;
       }
       state.phase = 'ship_orbit';
       state.stamina = 100;
@@ -5418,6 +5630,11 @@
         applySettings();
         updateTouchHUDStyle();
       } else {
+        state.touchMode = false;
+        if (appSettings.lowPerf) {
+          appSettings.lowPerf = false;
+          saveSettings();
+        }
         updateTouchHUDStyle();
         safeRequestPointerLock();
       }
@@ -5435,9 +5652,7 @@
           (s ? 'border-emerald-500' : 'border-slate-700');
         if (s) {
           const dtStr = s.updatedAt ? new Date(s.updatedAt).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-          const upg = [];
-          if (s.upgrades?.medpod) upg.push('医療ポッド');
-          if (s.upgrades?.radar) upg.push('戦術モニター');
+          const lv = s.shipLevel || (s.upgrades?.radar ? 3 : (s.upgrades?.medpod ? 2 : 1));
           card.innerHTML = `
             <div class="min-w-0 mono">
               <div class="flex items-center gap-2">
@@ -5446,7 +5661,7 @@
                 <span class="text-[10px] text-slate-400">${dtStr}</span>
               </div>
               <div class="text-[11px] text-slate-300 mt-1">
-                所持金:<span class="text-amber-300">${s.money}￥</span> / ノルマ:<span class="text-sky-300">${s.quota}/${s.quotaTarget}￥</span>${upg.length ? ` / 設備:${upg.join('・')}` : ''}
+                所持金:<span class="text-amber-300">${s.money}￥</span> / ノルマ:<span class="text-sky-300">${s.quota}/${s.quotaTarget}￥</span> / 船Lv.${lv}
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -5575,29 +5790,38 @@
         });
       }
       document.getElementById('sell-total').textContent = total;
-      const btnMed = document.getElementById('btn-buy-medpod');
-      const btnRad = document.getElementById('btn-buy-radar');
-      if (btnMed) {
-        btnMed.textContent = state.upgrades.medpod ? '増設済み' : '増設 (380￥)';
-        btnMed.disabled = state.upgrades.medpod;
-        btnMed.className = state.upgrades.medpod
-          ? 'shrink-0 px-3 py-1.5 rounded bg-slate-700 text-slate-400 font-bold text-xs mono cursor-not-allowed'
-          : 'shrink-0 px-3 py-1.5 rounded bg-sky-500 hover:bg-sky-400 text-black font-bold text-xs mono';
-      }
-      if (btnRad) {
-        btnRad.textContent = state.upgrades.radar ? '増設済み' : '増設 (260￥)';
-        btnRad.disabled = state.upgrades.radar;
-        btnRad.className = state.upgrades.radar
-          ? 'shrink-0 px-3 py-1.5 rounded bg-slate-700 text-slate-400 font-bold text-xs mono cursor-not-allowed'
-          : 'shrink-0 px-3 py-1.5 rounded bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs mono';
+      const curLv = state.shipLevel || 1;
+      const titleEl = document.getElementById('pc-ship-upgrade-title');
+      if (titleEl) titleEl.textContent = `アップグレード Lv${curLv}/5`;
+      const btnUpg = document.getElementById('btn-upgrade-ship');
+      if (btnUpg) {
+        const nextTier = SHIP_UPGRADE_TIERS.find(t => t.level === curLv + 1);
+        if (!nextTier) {
+          btnUpg.textContent = 'MAX (Lv5/5)';
+          btnUpg.disabled = true;
+          btnUpg.className = 'shrink-0 px-3.5 py-2 rounded bg-slate-700 text-slate-400 font-bold text-xs mono cursor-not-allowed';
+        } else {
+          btnUpg.textContent = `アップグレード (${nextTier.price}￥)`;
+          btnUpg.disabled = false;
+          btnUpg.className = 'shrink-0 px-3.5 py-2 rounded bg-sky-500 hover:bg-sky-400 text-black font-bold text-xs mono';
+        }
       }
     }
 
-    function buyUpgrade(key, name, price) {
-      if (state.upgrades[key]) { showToast(`${name}はすでに増設済みです`, 'border-sky-400 text-sky-200'); return; }
-      if (state.money < price) { showToast(`所持金が足りません（必要: ${price}￥）`, 'border-rose-500 text-rose-300'); return; }
-      state.money -= price;
-      state.upgrades[key] = true;
+    const SHIP_UPGRADE_TIERS = [
+      { level: 2, icon: '🩺', name: '回復ポッド', price: 220, desc: '船内に設置（15￥でHP全回復）' },
+      { level: 3, icon: '📡', name: '戦術モニター', price: 320, desc: '建物マップ・スクラップ・敵反応を表示' },
+      { level: 4, icon: '🌀', name: 'テレポーター', price: 450, desc: '建物内のランダムな部屋へテレポート' },
+      { level: 5, icon: '💓', name: 'バイタル', price: 600, desc: 'その日に100￥支払うと生存者をリアルタイム表示' }
+    ];
+
+    function upgradeShip() {
+      const curLv = state.shipLevel || 1;
+      const nextTier = SHIP_UPGRADE_TIERS.find(t => t.level === curLv + 1);
+      if (!nextTier) { showToast('宇宙船はすでに最大レベル（Lv.5）です', 'border-sky-400 text-sky-200'); return; }
+      if (state.money < nextTier.price) { showToast(`所持金が足りません（必要: ${nextTier.price}￥）`, 'border-rose-500 text-rose-300'); return; }
+      state.money -= nextTier.price;
+      state.shipLevel = nextTier.level;
       sfx.playCash();
       if (state.phase === 'ship_orbit' || state.phase === 'ship_landed') {
         const px = playerRig.position.x, pz = playerRig.position.z, py = playerRig.rotation.y;
@@ -5605,11 +5829,11 @@
         playerRig.position.set(px, 0, pz);
         playerRig.rotation.y = py;
       }
-      if (mpState.connected) mpSend({ type: 'economy_update', money: state.money, quota: state.quota, quotaTarget: state.quotaTarget, upgrades: state.upgrades });
+      if (mpState.connected) mpSend({ type: 'economy_update', money: state.money, quota: state.quota, quotaTarget: state.quotaTarget, shipLevel: state.shipLevel, vitalsActive: state.vitalsActive });
       saveCurrentSlot();
       renderPC();
       updateHUD();
-      showToast(`🔧 ${name} を宇宙船に増設しました！`, 'border-sky-400 text-sky-200');
+      showToast(`🚀 宇宙船が Lv${nextTier.level}/5 にアップグレードされました！`, 'border-sky-400 text-sky-200');
     }
 
     function buyItem(id, name, price, icon, twoHanded = false) {
@@ -5624,7 +5848,7 @@
       if (id === 'flashlight' || id === 'walkie') newItem.battery = 100;
       state.inventory.push(newItem);
       if (twoHanded) state.selectedSlot = state.inventory.length - 1;
-      if (mpState.connected) mpSend({ type: 'economy_update', money: state.money, quota: state.quota, quotaTarget: state.quotaTarget, upgrades: state.upgrades });
+      if (mpState.connected) mpSend({ type: 'economy_update', money: state.money, quota: state.quota, quotaTarget: state.quotaTarget, shipLevel: state.shipLevel, vitalsActive: state.vitalsActive });
       sfx.playCash();
       renderPC();
       updateHUD();
@@ -5641,7 +5865,7 @@
       state.quota += earned;
       const nextSurplus = Math.max(0, state.quota - state.quotaTarget);
       state.money += (nextSurplus - prevSurplus);
-      if (mpState.connected) mpSend({ type: 'economy_update', money: state.money, quota: state.quota, quotaTarget: state.quotaTarget, upgrades: state.upgrades });
+      if (mpState.connected) mpSend({ type: 'economy_update', money: state.money, quota: state.quota, quotaTarget: state.quotaTarget, shipLevel: state.shipLevel, vitalsActive: state.vitalsActive });
       sfx.playCash();
       renderPC();
       updateHUD();
@@ -6012,6 +6236,7 @@
     let autoSpectateTimer = null;
 
     function revivePlayerForNewDay() {
+      state.vitalsActive = false;
       if (autoSpectateTimer) { clearTimeout(autoSpectateTimer); autoSpectateTimer = null; }
       state.isDead = false;
       state.spectating = false;
@@ -6311,9 +6536,7 @@
       if (e.code === 'Space') doJump();
       if (e.code === 'KeyE') tryInteract();
       if (e.code === 'KeyF' && !e.repeat) {
-        const it = state.inventory[state.selectedSlot];
-        if (it && it.id === 'walkie') setWalkieTalking(true);
-        else useActiveItem();
+        tryUseOrItem();
       }
       if (e.code === 'KeyG') dropRadioDecoy();
       if (e.code === 'KeyV' && !e.repeat) toggleVoiceChat();
@@ -6389,10 +6612,7 @@
       sfx.init();
       const curIt = state.inventory[state.selectedSlot];
       if (document.pointerLockElement === renderer.domElement) {
-        if (e.button === 0) {
-          if (curIt && curIt.id === 'walkie') setWalkieTalking(true);
-          else useActiveItem();
-        }
+        if (e.button === 0) tryUseOrItem(true);
         return;
       }
       if (!state.touchMode) {
@@ -6400,10 +6620,9 @@
         isMouseDragging = true;
         dragDist = 0;
         lastMousePos = { x: e.clientX, y: e.clientY };
-        if (e.button === 0 && curIt && curIt.id === 'walkie') setWalkieTalking(true);
+        if (e.button === 0 && !activeDeviceTarget && curIt && curIt.id === 'walkie') setWalkieTalking(true);
       } else if (e.button === 0) {
-        if (curIt && curIt.id === 'walkie') setWalkieTalking(true);
-        else useActiveItem();
+        tryUseOrItem(true);
       }
     });
 
@@ -6412,7 +6631,9 @@
       if (!isMouseDragging) return;
       const titleHidden = document.getElementById('title-screen').classList.contains('hidden');
       if (titleHidden && document.pointerLockElement !== renderer.domElement && dragDist < 6 && e.button === 0 && !state.pcOpen && !state.monitorOpen && !(state.settingsOpen || state.menuOpen || state.onlineOpen) && !state.gameOver && !state.inCutscene) {
-        useActiveItem();
+        if (activeDeviceTarget) activeDeviceTarget.onInteract();
+        else if (activePickupTarget) activePickupTarget.onInteract();
+        else useActiveItem();
       }
       isMouseDragging = false;
     });
@@ -6579,9 +6800,7 @@
       const useBtn = document.getElementById('touch-btn-use');
       let useHandledTouch = false;
       const onUseStart = () => {
-        const curIt = state.inventory[state.selectedSlot];
-        if (curIt && curIt.id === 'walkie') setWalkieTalking(true);
-        else useActiveItem();
+        tryUseOrItem();
       };
       const onUseEnd = () => {
         if (state.walkieOn) setWalkieTalking(false);
@@ -6604,47 +6823,98 @@
     });
     // Allow tapping the interact prompt directly on touch devices
     document.getElementById('interact-prompt').addEventListener('touchstart', e => {
-      if (activeTarget) { e.preventDefault(); tryInteract(); }
+      if (activePickupTarget || activeDeviceTarget) {
+        e.preventDefault();
+        if (activePickupTarget) tryInteract();
+        else tryUseOrItem();
+      }
     }, { passive: false });
 
+    let activeDeviceTarget = null;
+    let activePickupTarget = null;
     let activeTarget = null;
+    const _tmpToTarget = new THREE.Vector3();
     function updateInteractableTarget() {
+      activeDeviceTarget = null;
+      activePickupTarget = null;
       activeTarget = null;
-      let bestDist = Infinity;
+      let bestDevScore = Infinity;
+      let bestPickDist = Infinity;
+
+      camera.getWorldPosition(_tmpCamPos);
+      camera.getWorldDirection(_tmpCamDir);
 
       for (const it of interactables) {
         const d = playerRig.position.distanceTo(it.pos);
-        if (d < it.radius && d < bestDist) {
-          bestDist = d;
-          activeTarget = it;
+        if (d < it.radius) {
+          _tmpToTarget.copy(it.pos).sub(_tmpCamPos);
+          const len = _tmpToTarget.length();
+          if (len > 0.001) {
+            _tmpToTarget.divideScalar(len);
+            const dot = _tmpCamDir.dot(_tmpToTarget);
+            if (dot >= 0.84) {
+              const score = d - dot * 1.2;
+              if (score < bestDevScore) {
+                bestDevScore = score;
+                activeDeviceTarget = it;
+              }
+            }
+          }
         }
       }
       for (const sc of scrapObjects) {
         const d = playerRig.position.distanceTo(sc.pos);
-        if (d < 2.2 && d < bestDist) {
-          bestDist = d;
-          activeTarget = {
-            label: `[E] ${sc.data.name}${sc.data.twoHanded ? ' [両手持ち]' : ''} (${sc.data.price}￥) を拾う`,
-            onInteract: () => collectScrap(sc)
-          };
+        if (d < 2.6) {
+          _tmpToTarget.copy(sc.pos).sub(_tmpCamPos);
+          const len = _tmpToTarget.length();
+          if (len > 0.001) {
+            _tmpToTarget.divideScalar(len);
+            const dot = _tmpCamDir.dot(_tmpToTarget);
+            if (dot >= 0.84) {
+              const score = d - dot * 1.2;
+              if (score < bestPickDist) {
+                bestPickDist = score;
+                activePickupTarget = {
+                  label: `[E / クリック] ${sc.data.name}${sc.data.twoHanded ? ' [両手持ち]' : ''} (${sc.data.price}￥) を拾う`,
+                  onInteract: () => collectScrap(sc)
+                };
+              }
+            }
+          }
         }
       }
       for (const dr of droppedPhysicsItems) {
         if (dr.phase !== state.phase) continue;
         const d = playerRig.position.distanceTo(dr.pos);
-        if (d < 2.2 && d < bestDist) {
-          bestDist = d;
-          activeTarget = {
-            label: `[E] ${dr.itemData.name}${dr.itemData.twoHanded ? ' [両手持ち]' : ''} を拾う`,
-            onInteract: () => pickupDroppedItem(dr)
-          };
+        if (d < 2.6) {
+          _tmpToTarget.copy(dr.pos).sub(_tmpCamPos);
+          const len = _tmpToTarget.length();
+          if (len > 0.001) {
+            _tmpToTarget.divideScalar(len);
+            const dot = _tmpCamDir.dot(_tmpToTarget);
+            if (dot >= 0.84) {
+              const score = d - dot * 1.2;
+              if (score < bestPickDist) {
+                bestPickDist = score;
+                activePickupTarget = {
+                  label: `[E / クリック] ${dr.itemData.name}${dr.itemData.twoHanded ? ' [両手持ち]' : ''} を拾う`,
+                  onInteract: () => pickupDroppedItem(dr)
+                };
+              }
+            }
+          }
         }
       }
 
+      activeTarget = activePickupTarget || activeDeviceTarget;
+
       const promptEl = document.getElementById('interact-prompt');
       const cross = document.getElementById('crosshair');
-      if (activeTarget && !state.pcOpen && !state.inCutscene) {
-        document.getElementById('interact-text').textContent = activeTarget.label;
+      if ((activeDeviceTarget || activePickupTarget) && !state.pcOpen && !state.inCutscene) {
+        const parts = [];
+        if (activeDeviceTarget) parts.push(activeDeviceTarget.label.replace(/^\[E\]\s*/, '[使用] '));
+        if (activePickupTarget) parts.push(activePickupTarget.label);
+        document.getElementById('interact-text').textContent = parts.join(' / ');
         promptEl.classList.remove('hidden');
         cross.classList.add('active');
       } else {
@@ -6654,7 +6924,25 @@
     }
 
     function tryInteract() {
-      if (activeTarget && !state.pcOpen && !state.monitorOpen && !(state.settingsOpen || state.menuOpen || state.onlineOpen) && !state.gameOver && !state.inCutscene) activeTarget.onInteract();
+      if (activePickupTarget && !state.pcOpen && !state.monitorOpen && !(state.settingsOpen || state.menuOpen || state.onlineOpen) && !state.gameOver && !state.inCutscene) {
+        activePickupTarget.onInteract();
+      }
+    }
+
+    function tryUseOrItem(allowPickup = false) {
+      if (state.pcOpen || state.monitorOpen || (state.settingsOpen || state.menuOpen || state.onlineOpen) || state.debugOpen || state.gameOver || state.inCutscene) return false;
+      if (activeDeviceTarget) {
+        activeDeviceTarget.onInteract();
+        return true;
+      }
+      if (allowPickup && activePickupTarget) {
+        activePickupTarget.onInteract();
+        return true;
+      }
+      const curIt = state.inventory[state.selectedSlot];
+      if (curIt && curIt.id === 'walkie') setWalkieTalking(true);
+      else useActiveItem();
+      return false;
     }
 
     function collectScrap(sc, fromNet = false) {
@@ -7568,8 +7856,7 @@
     });
 
     document.getElementById('btn-close-monitor').addEventListener('click', closeTacticalMonitor);
-    document.getElementById('btn-buy-medpod').addEventListener('click', () => buyUpgrade('medpod', '医療ポッド', 380));
-    document.getElementById('btn-buy-radar').addEventListener('click', () => buyUpgrade('radar', '戦術モニター', 260));
+    document.getElementById('btn-upgrade-ship').addEventListener('click', upgradeShip);
 
     document.getElementById('set-btn-mode-pc').addEventListener('click', () => {
       sfx.playClick();
@@ -7577,6 +7864,7 @@
       appSettings.lowPerf = false;
       saveSettings();
       updateTouchHUDStyle();
+      if (state.phase === 'ship_orbit' || state.phase === 'ship_landed') buildShipInterior(state.phase === 'ship_landed');
     });
     document.getElementById('set-btn-mode-touch').addEventListener('click', () => {
       sfx.playClick();
@@ -7584,6 +7872,7 @@
       appSettings.lowPerf = true;
       saveSettings();
       updateTouchHUDStyle();
+      if (state.phase === 'ship_orbit' || state.phase === 'ship_landed') buildShipInterior(state.phase === 'ship_landed');
     });
 
     document.getElementById('set-btn-mute').addEventListener('click', () => {
@@ -7650,7 +7939,8 @@
       state.stamina = 100;
       state.inventory = [];
       state.selectedSlot = 0;
-      state.upgrades = { medpod: false, radar: false };
+      state.shipLevel = 1;
+      state.vitalsActive = false;
       state.flashlightOn = false;
       state.radioOn = false;
       state.walkieOn = false;
@@ -7882,6 +8172,7 @@
         rp.paBroadcasting = !!msg.paBroadcasting; rp.emote = msg.emote || '';
         rp.speaking = !!msg.speaking;
         rp.heldItem = msg.heldItem || null;
+        if (state.vitalsActive) { updateVitalsUI(); updateShipMonitorDisplays(); }
         if (mpState.role === 'host') mpBroadcast(msg, senderId);
       } else if (msg.type === 'sync_full' && mpState.role === 'guest') {
         state.isGuestSession = true;
@@ -7893,12 +8184,19 @@
           state.touchMode = true;
           appSettings.lowPerf = true;
           applySettings();
+        } else {
+          state.touchMode = false;
+          if (appSettings.lowPerf) {
+            appSettings.lowPerf = false;
+            saveSettings();
+          }
         }
         updateTouchHUDStyle();
         state.cycle = msg.cycle; state.day = msg.day;
         state.money = msg.money; state.quota = msg.quota; state.quotaTarget = msg.quotaTarget;
         state.selectedMap = msg.selectedMap;
-        state.upgrades = msg.upgrades || { medpod: false, radar: false };
+        state.shipLevel = msg.shipLevel || (msg.upgrades?.radar ? 3 : (msg.upgrades?.medpod ? 2 : 1));
+        state.vitalsActive = !!msg.vitalsActive;
         if (msg.dungeonSeed) {
           currentDungeon = generateDungeonData(msg.selectedMap, msg.dungeonSeed);
           (msg.collectedIds || []).forEach(id => {
@@ -7919,7 +8217,8 @@
         state.cycle = msg.cycle; state.day = msg.day;
         state.money = msg.money; state.quota = msg.quota; state.quotaTarget = msg.quotaTarget;
         state.selectedMap = msg.mapId;
-        state.upgrades = msg.upgrades || state.upgrades;
+        if (typeof msg.shipLevel === 'number') state.shipLevel = msg.shipLevel;
+        if (typeof msg.vitalsActive === 'boolean') state.vitalsActive = msg.vitalsActive;
         playCutscene('land', () => {
           state.phase = 'ship_landed';
           placedRadios = [];
@@ -7963,10 +8262,12 @@
         }
       } else if (msg.type === 'economy_update') {
         if (mpState.role === 'host') mpBroadcast(msg, senderId);
-        const prevUpg = JSON.stringify(state.upgrades);
+        const prevLv = state.shipLevel;
+        const prevVit = state.vitalsActive;
         state.money = msg.money; state.quota = msg.quota; state.quotaTarget = msg.quotaTarget;
-        if (msg.upgrades) state.upgrades = msg.upgrades;
-        if (JSON.stringify(state.upgrades) !== prevUpg && (state.phase === 'ship_orbit' || state.phase === 'ship_landed')) {
+        if (typeof msg.shipLevel === 'number') state.shipLevel = msg.shipLevel;
+        if (typeof msg.vitalsActive === 'boolean') state.vitalsActive = msg.vitalsActive;
+        if ((state.shipLevel !== prevLv || state.vitalsActive !== prevVit) && (state.phase === 'ship_orbit' || state.phase === 'ship_landed')) {
           const px = playerRig.position.x, pz = playerRig.position.z, py = playerRig.rotation.y;
           buildShipInterior(state.phase === 'ship_landed');
           playerRig.position.set(px, 0, pz); playerRig.rotation.y = py;
@@ -8539,7 +8840,7 @@
             money: state.money,
             quota: state.quota,
             quotaTarget: state.quotaTarget,
-            upgrades: state.upgrades,
+            shipLevel: state.shipLevel, vitalsActive: state.vitalsActive,
             dungeonSeed: currentDungeon ? currentDungeon.seed : null,
             collectedIds: currentDungeon ? currentDungeon.scraps.filter(s => s.collected).map(s => s.id) : [],
             gateUnlocked: currentDungeon ? currentDungeon.gateUnlocked : false,
