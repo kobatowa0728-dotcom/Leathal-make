@@ -15,7 +15,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@400;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@700;900&display=swap');
+    .title-display-font { font-family: 'Orbitron', 'JetBrains Mono', sans-serif; }
 
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
     input, select, textarea, #mp-room-id-text { user-select: text; -webkit-user-select: text; font-size: 16px !important; }
@@ -29,7 +30,7 @@
     #game-container { position: fixed; inset: 0; width: 100%; height: 100%; }
     canvas {
       display: block; width: 100%; height: 100%;
-      image-rendering: pixelated; image-rendering: crisp-edges;
+      image-rendering: auto;
       filter: contrast(1.12) saturate(0.88);
     }
 
@@ -217,15 +218,8 @@
   <!-- HUD -->
   <div id="hud" class="hidden fixed inset-0 pointer-events-none z-20 p-3 sm:p-5 flex flex-col justify-between">
     <div class="flex items-start justify-between gap-2">
-      <div class="bg-black/70 border border-slate-700/80 rounded-lg px-3 py-2 backdrop-blur-md shadow-xl max-w-[55%]">
-        <div class="flex items-center gap-2 flex-wrap">
-          <span id="hud-cycle" class="mono text-[10px] sm:text-xs font-bold text-sky-300 bg-sky-950/70 border border-sky-500/40 px-1.5 py-0.5 rounded">第1期</span>
-          <span id="hud-day" class="mono text-xs sm:text-sm font-bold text-amber-400 bg-amber-950/60 border border-amber-500/40 px-2 py-0.5 rounded">1日目 / 3日</span>
-          <span id="hud-location" class="text-xs sm:text-sm font-bold text-slate-100">宇宙船内</span>
-        </div>
-        <div id="hud-objective" class="text-[11px] sm:text-xs text-slate-300 mt-1 leading-snug">
-          PCで目的地を選択し、発進スイッチを押してください
-        </div>
+      <div class="flex items-center gap-2">
+        <span id="hud-speaking-indicator" class="hidden inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-950/90 border border-emerald-400 text-[11px] font-bold text-emerald-300 mono animate-pulse shadow-lg">🎙️ 発言中</span>
       </div>
 
       <div class="flex flex-col items-end gap-1.5">
@@ -247,22 +241,10 @@
               <span id="hud-stamina-circle-val" class="absolute mono text-[10px] font-black text-sky-200">100%</span>
             </div>
           </div>
-
-          <div class="bg-black/70 border border-slate-700/80 rounded-lg px-3 py-2 backdrop-blur-md shadow-xl text-right">
-            <div class="mono text-sm sm:text-base font-bold text-emerald-400">
-              所持金: <span id="hud-money">60</span>￥
-            </div>
-            <div class="mono text-xs sm:text-sm font-semibold text-amber-300">
-              ノルマ: <span id="hud-quota-current">0</span>￥ / <span id="hud-quota-target">120</span>￥
-            </div>
-            <div class="text-[10px] text-slate-400 mt-0.5">
-              選択中マップ: <span id="hud-selected-map" class="text-sky-300 font-semibold">月面基地</span>
-            </div>
-          </div>
         </div>
         <div class="flex flex-col items-end gap-1.5 pointer-events-auto relative z-30">
           <button id="btn-open-settings-hud" class="px-2.5 py-1.5 rounded bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-200 font-bold touch-manipulation">
-            ⚙️ 設定
+            ☰ メニュー
           </button>
           <button id="btn-vc-toggle" class="px-2.5 py-1.5 rounded bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-300 font-bold mono touch-manipulation">
             🎙️ VC: OFF
@@ -326,57 +308,117 @@
     </div>
   </div>
 
-  <!-- メインメニュー & セーブファイル選択画面（レトロローポリUI） -->
-  <div id="title-screen" class="fixed inset-0 z-50 bg-black/45 flex justify-center p-3 sm:p-6 overflow-y-auto" style="touch-action: pan-y; -webkit-overflow-scrolling: touch;">
-    <div class="max-w-2xl w-full retro-panel p-4 sm:p-6 my-auto">
-      <div class="flex items-center justify-between border-b-2 border-emerald-700/70 pb-2 mb-3 text-[10px] sm:text-xs mono text-emerald-400">
-        <span>SYS://THE_COMPANY_OS v1.99</span>
-        <span class="retro-blink text-amber-300 font-bold">▶ PRESS FILE TO START</span>
+  <!-- メインメニュー（背景真っ黒・中央上部に専用フォント題名・左下にメニュー項目・右下に全画面ボタン） -->
+  <div id="title-screen" class="fixed inset-0 z-50 bg-black overflow-hidden">
+    <!-- 中央上部のタイトル -->
+    <div class="fixed top-7 sm:top-12 left-1/2 -translate-x-1/2 text-center pointer-events-none select-none px-2 w-full max-w-2xl">
+      <div class="mono text-[10px] sm:text-xs text-rose-400/90 tracking-[0.32em] mb-2 font-bold">
+        COMPANY RETRIEVAL PROTOCOL
       </div>
+      <h1 class="title-display-font text-3xl sm:text-5xl md:text-6xl font-black text-emerald-400 tracking-[0.16em] retro-title-glow leading-tight">
+        LETHAL<br class="sm:hidden" /> HORIZON
+      </h1>
+    </div>
 
-      <div class="flex items-start justify-between gap-3 mb-4">
-        <div>
-          <div class="inline-block px-2 py-0.5 bg-rose-950 border-2 border-rose-500 text-rose-300 text-[10px] mono font-bold tracking-widest mb-2">
-            COMPANY RETRIEVAL PROTOCOL
-          </div>
-          <h1 class="text-2xl sm:text-4xl font-black text-emerald-300 mono retro-title-glow">LETHAL HORIZON</h1>
-          <p class="text-[11px] sm:text-xs text-slate-300 mt-1.5 mono">
-            3日間でノルマ（初期 <span class="text-amber-300 font-bold">120￥</span>・達成ごと <span class="text-amber-300 font-bold">1.5x</span>）を達成せよ
-          </p>
-        </div>
-        <button id="btn-open-settings-menu" class="retro-btn shrink-0 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-emerald-200 text-xs font-bold">
-          [ ⚙️ 設定 ]
+    <!-- 左下メニュー項目 -->
+    <div class="fixed left-6 sm:left-12 bottom-7 sm:bottom-12 z-10 flex flex-col gap-3 w-44 sm:w-56">
+      <button id="btn-menu-solo" class="retro-btn w-full py-3 px-4 text-left bg-slate-950 hover:bg-emerald-950 border-emerald-500/80 text-emerald-300 text-sm sm:text-base font-bold tracking-wider">
+        ▶ ソロ
+      </button>
+      <button id="btn-menu-online" class="retro-btn w-full py-3 px-4 text-left bg-slate-950 hover:bg-sky-950 border-sky-500/80 text-sky-300 text-sm sm:text-base font-bold tracking-wider">
+        🌐 オンライン
+      </button>
+      <button id="btn-open-settings-menu" class="retro-btn w-full py-3 px-4 text-left bg-slate-950 hover:bg-slate-900 border-slate-600 text-slate-200 text-sm sm:text-base font-bold tracking-wider">
+        ⚙️ 設定
+      </button>
+    </div>
+
+    <!-- 右下：全画面ボタン -->
+    <button id="btn-fullscreen-menu" class="retro-btn fixed right-6 sm:right-12 bottom-7 sm:bottom-12 z-10 py-2.5 px-4 bg-slate-950 hover:bg-slate-900 border-amber-500/70 text-amber-200 text-xs sm:text-sm font-bold tracking-wider">
+      ⛶ 全画面 (PWA)
+    </button>
+  </div>
+
+  <!-- ソロ：セーブデータ選択モーダル -->
+  <div id="solo-save-modal" class="hidden fixed inset-0 z-[58] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" style="touch-action: pan-y; -webkit-overflow-scrolling: touch;">
+    <div class="max-w-xl w-full retro-panel p-4 sm:p-5 my-auto">
+      <div class="flex items-center justify-between border-b-2 border-emerald-700/70 pb-2 mb-3">
+        <span class="text-xs sm:text-sm font-bold text-emerald-300 mono tracking-wider">■ MEMORY CARD // セーブファイル (1-3)</span>
+        <button id="btn-close-solo-modal" class="retro-btn px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border-emerald-500 text-emerald-200 text-xs font-bold">戻る</button>
+      </div>
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-[11px] text-slate-400 mono">開始するスロットを選択</span>
+        <span id="file-autosave-status" class="mono text-[10px] text-amber-300">AUTO-SAVE: ON</span>
+      </div>
+      <div id="save-slots-list" class="space-y-2"></div>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button id="btn-link-autosave-file" class="retro-btn px-2.5 py-1.5 bg-emerald-950 hover:bg-emerald-900 border-emerald-500 text-emerald-200 text-[11px] font-bold">
+          📁 HTMLファイル自体に自動保存を連携
         </button>
+        <button id="btn-export-html-save" class="retro-btn px-2.5 py-1.5 bg-sky-950 hover:bg-sky-900 border-sky-500 text-sky-200 text-[11px] font-bold">
+          💾 セーブ内蔵HTMLを保存
+        </button>
+        <button id="btn-import-json-save" class="retro-btn px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 text-[11px] font-bold">
+          📥 JSON読込
+        </button>
+        <button id="btn-fullscreen-solo" class="retro-btn px-2.5 py-1.5 bg-amber-950 hover:bg-amber-900 border-amber-500 text-amber-200 text-[11px] font-bold">
+          ⛶ 全画面 (PWA)
+        </button>
+        <input id="input-import-save" type="file" accept=".json,.html" class="hidden" />
       </div>
+    </div>
+  </div>
 
-      <div class="mb-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div class="text-xs font-bold text-emerald-300 mono tracking-wider">■ MEMORY CARD // セーブファイル (1-3)</div>
-          <div id="file-autosave-status" class="mono text-[10px] text-amber-300">AUTO-SAVE: ON</div>
-        </div>
-        <div id="save-slots-list" class="space-y-2"></div>
-        <div class="mt-3 flex flex-wrap gap-2">
-          <button id="btn-link-autosave-file" class="retro-btn px-2.5 py-1.5 bg-emerald-950 hover:bg-emerald-900 border-emerald-500 text-emerald-200 text-[11px] font-bold">
-            📁 HTMLファイル自体に自動保存を連携
-          </button>
-          <button id="btn-export-html-save" class="retro-btn px-2.5 py-1.5 bg-sky-950 hover:bg-sky-900 border-sky-500 text-sky-200 text-[11px] font-bold">
-            💾 セーブ内蔵HTMLを保存
-          </button>
-          <button id="btn-import-json-save" class="retro-btn px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 text-[11px] font-bold">
-            📥 JSON読込
-          </button>
-          <button id="btn-fullscreen-menu" class="retro-btn px-2.5 py-1.5 bg-amber-950 hover:bg-amber-900 border-amber-500 text-amber-200 text-[11px] font-bold">
-            ⛶ 全画面 (PWA)
-          </button>
-          <input id="input-import-save" type="file" accept=".json,.html" class="hidden" />
-        </div>
+  <!-- ゲーム内メニューモーダル -->
+  <div id="ingame-menu-modal" class="hidden fixed inset-0 z-[55] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="crt-panel w-full max-w-xs rounded-xl overflow-hidden flex flex-col">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-emerald-500/40 bg-emerald-950/40">
+        <span class="mono font-bold text-sm text-emerald-300">MENU // ゲームメニュー</span>
+        <button id="btn-close-ingame-menu" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-emerald-500/50 text-emerald-200 text-xs font-bold">✕</button>
       </div>
+      <div class="p-4 flex flex-col gap-2.5">
+        <button id="btn-ingame-resume" class="retro-btn w-full py-2.5 px-4 bg-emerald-800/80 hover:bg-emerald-700 border-emerald-400 text-white text-sm font-bold">▶ ゲームに戻る</button>
+        <button id="btn-ingame-open-settings" class="retro-btn w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 border-slate-500 text-slate-100 text-sm font-bold">⚙️ 設定</button>
+        <button id="btn-ingame-open-online" class="hidden retro-btn w-full py-2.5 px-4 bg-sky-900/70 hover:bg-sky-800 border-sky-400 text-sky-100 text-sm font-bold">🌐 オンライン設定</button>
+        <button id="btn-ingame-back-title" class="retro-btn w-full py-2.5 px-4 bg-rose-900/75 hover:bg-rose-800 border-rose-500 text-rose-100 text-sm font-bold mt-1">🚪 メインメニューに戻る</button>
+      </div>
+    </div>
+  </div>
 
-      <div class="retro-subpanel p-3 text-left text-[11px] text-slate-300 space-y-1 mono">
-        <div class="font-bold text-amber-300 mb-1">▶ MANUAL // 操作ガイド</div>
-        <div>[WASD] 移動 / [SHIFT] ダッシュ / [SPACE] ジャンプ / [E] 調べる / [Q] 置く</div>
-        <div>船内 <span class="text-emerald-300 font-bold">PCショップ</span> で医療ポッド・戦術モニターを増設可能</div>
-        <div><span class="text-amber-300 font-bold">両手持ちスクラップ</span> は抱えている間スロット切替不可</div>
+  <!-- ゲーム内オンライン設定モーダル（オンラインモードのみ） -->
+  <div id="ingame-online-modal" class="hidden fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="crt-panel w-full max-w-md rounded-xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-sky-500/40 bg-sky-950/40">
+        <span class="mono font-bold text-sm text-sky-300">ONLINE SETTINGS // オンライン設定</span>
+        <button id="btn-close-ingame-online" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-sky-500/50 text-sky-200 text-xs font-bold">戻る</button>
+      </div>
+      <div class="p-4 space-y-3.5 text-xs sm:text-sm overflow-y-auto">
+        <div class="flex items-center justify-between bg-black/50 border border-sky-500/30 rounded px-3 py-2">
+          <span class="text-sky-300 font-bold">接続状態</span>
+          <span id="ingame-mp-badge" class="mono text-xs text-amber-300 font-bold">接続中</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-sky-300/80 mb-1">プレイヤー名</label>
+            <input id="ingame-mp-name" type="text" maxlength="12" placeholder="社員名" class="w-full bg-black/70 border border-sky-500/50 rounded px-2.5 py-1.5 text-sky-100 text-xs mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-sky-300/80 mb-1">宇宙服カラー</label>
+            <select id="ingame-mp-color" class="w-full bg-black/70 border border-sky-500/50 rounded px-2.5 py-1.5 text-sky-100 text-xs">
+              <option value="#ea580c">オレンジ</option>
+              <option value="#0284c7">シアン</option>
+              <option value="#65a30d">ライム</option>
+              <option value="#eab308">イエロー</option>
+              <option value="#9333ea">パープル</option>
+            </select>
+          </div>
+        </div>
+        <div id="ingame-mp-peers" class="text-[11px] text-slate-300 mono bg-black/40 border border-sky-900/50 rounded p-2 max-h-28 overflow-y-auto">
+          参加者情報を読込中...
+        </div>
+        <div class="pt-2 border-t border-sky-500/30 flex items-center justify-end gap-2">
+          <button id="btn-ingame-online-done" class="px-4 py-2 rounded bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">決定してゲームに戻る</button>
+        </div>
       </div>
     </div>
   </div>
@@ -389,93 +431,163 @@
         <button id="btn-close-settings" class="px-2.5 py-1 rounded bg-emerald-900/60 hover:bg-emerald-800 border border-emerald-500/50 text-emerald-200 text-xs font-bold">閉じる</button>
       </div>
       <div class="p-4 sm:p-5 space-y-4 text-xs sm:text-sm overflow-y-auto" style="touch-action: pan-y; -webkit-overflow-scrolling: touch;">
-        <div>
-          <div class="flex justify-between mb-1">
-            <span class="crt-text font-bold">マウス感度</span>
-            <span id="set-sens-val" class="mono crt-amber">1.0x</span>
-          </div>
-          <input id="set-sens" type="range" min="0.3" max="2.5" step="0.1" value="1.0" class="w-full accent-emerald-400" />
+        <!-- カテゴリタブ -->
+        <div class="grid grid-cols-4 gap-1.5 border-b border-emerald-500/30 pb-2.5">
+          <button type="button" data-stab="audio" class="settings-tab-btn py-1.5 px-1 rounded bg-emerald-900/60 border border-emerald-400 text-emerald-200 font-bold text-[11px] mono">🔊 オーディオ</button>
+          <button type="button" data-stab="graphics" class="settings-tab-btn py-1.5 px-1 rounded bg-slate-900 border border-slate-700 text-slate-400 hover:text-emerald-200 font-bold text-[11px] mono">🖥️ グラフィック</button>
+          <button type="button" data-stab="pc" class="settings-tab-btn py-1.5 px-1 rounded bg-slate-900 border border-slate-700 text-slate-400 hover:text-emerald-200 font-bold text-[11px] mono">🖱️ PC</button>
+          <button type="button" data-stab="touch" class="settings-tab-btn py-1.5 px-1 rounded bg-slate-900 border border-slate-700 text-slate-400 hover:text-emerald-200 font-bold text-[11px] mono">📱 タッチ</button>
         </div>
-        <div>
-          <div class="flex justify-between mb-1">
-            <span class="crt-text font-bold">マスター音量</span>
-            <span id="set-vol-val" class="mono crt-amber">80%</span>
-          </div>
-          <input id="set-vol" type="range" min="0" max="100" step="5" value="80" class="w-full accent-emerald-400" />
-        </div>
-        <div>
-          <div class="flex justify-between mb-1">
-            <span class="crt-text font-bold">視野角 (FOV)</span>
-            <span id="set-fov-val" class="mono crt-amber">72°</span>
-          </div>
-          <input id="set-fov" type="range" min="60" max="95" step="1" value="72" class="w-full accent-emerald-400" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
+
+        <!-- オーディオ -->
+        <div id="settings-panel-audio" class="settings-panel space-y-3">
           <div>
-            <label class="block crt-text font-bold mb-1">レトロフィルター</label>
-            <select id="set-filter" class="w-full bg-black/70 border border-emerald-500/50 rounded px-2.5 py-1.5 text-emerald-200 text-xs">
-              <option value="high">強 (CRT + ディザ)</option>
-              <option value="low">弱 (走査線のみ)</option>
-              <option value="off">OFF</option>
-            </select>
+            <div class="flex justify-between mb-1">
+              <span class="crt-text font-bold">マスター音量</span>
+              <span id="set-vol-val" class="mono crt-amber">80%</span>
+            </div>
+            <input id="set-vol" type="range" min="0" max="100" step="5" value="80" class="w-full accent-emerald-400" />
           </div>
           <div>
-            <label class="block crt-text font-bold mb-1">描画解像度</label>
-            <select id="set-res" class="w-full bg-black/70 border border-emerald-500/50 rounded px-2.5 py-1.5 text-emerald-200 text-xs">
-              <option value="0.25">極低 (PS1風)</option>
-              <option value="0.34">標準レトロ</option>
-              <option value="0.55">高精細ローポリ</option>
-            </select>
+            <div class="flex justify-between mb-1">
+              <span class="crt-text font-bold">効果音 (SE) 音量</span>
+              <span id="set-sfx-vol-val" class="mono crt-amber">100%</span>
+            </div>
+            <input id="set-sfx-vol" type="range" min="0" max="100" step="5" value="100" class="w-full accent-emerald-400" />
+          </div>
+          <div>
+            <div class="flex justify-between mb-1">
+              <span class="crt-text font-bold">VC (ボイスチャット) 音量</span>
+              <span id="set-vc-vol-val" class="mono crt-amber">100%</span>
+            </div>
+            <input id="set-vc-vol" type="range" min="0" max="100" step="5" value="100" class="w-full accent-emerald-400" />
+          </div>
+          <div class="pt-1">
+            <button id="set-btn-mute" class="w-full py-2 px-3 rounded bg-emerald-900/60 hover:bg-emerald-800 border border-emerald-500/60 text-emerald-200 font-bold text-xs mono">🔊 音声: ON</button>
           </div>
         </div>
-        <!-- 音声・タッチ操作(軽量化)・全画面切り替え -->
-        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-emerald-500/30">
-          <button id="set-btn-mute" class="py-2 px-2 rounded bg-emerald-900/60 hover:bg-emerald-800 border border-emerald-500/60 text-emerald-200 font-bold text-[11px] mono">🔊 音声: ON</button>
-          <button id="set-btn-touch" class="py-2 px-2 rounded bg-slate-900 hover:bg-slate-800 border border-slate-600 text-slate-300 font-bold text-[11px] mono">📱 タッチ・軽量: OFF</button>
-          <button id="set-btn-fullscreen" class="py-2 px-2 rounded bg-slate-900 hover:bg-slate-800 border border-slate-600 text-amber-200 font-bold text-[11px] mono">⛶ 全画面: OFF</button>
-        </div>
-        <!-- マルチプレイ設定 (PeerJS ルームID方式) -->
-        <div class="pt-3 border-t border-emerald-500/30 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="crt-text font-bold">🌐 マルチプレイ (無料P2P・ルームID)</span>
-            <span id="mp-status-badge" class="mono text-[10px] px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300">ソロ</span>
+
+        <!-- グラフィック -->
+        <div id="settings-panel-graphics" class="settings-panel hidden space-y-3">
+          <div>
+            <div class="flex justify-between mb-1">
+              <span class="crt-text font-bold">視野角 (FOV)</span>
+              <span id="set-fov-val" class="mono crt-amber">72°</span>
+            </div>
+            <input id="set-fov" type="range" min="60" max="95" step="1" value="72" class="w-full accent-emerald-400" />
           </div>
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] text-emerald-300/80 mb-1">プレイヤー名</label>
-              <input id="set-mp-name" type="text" maxlength="12" placeholder="社員名" class="w-full bg-black/70 border border-emerald-500/50 rounded px-2 py-1 text-emerald-200 text-xs mono" />
+              <label class="block crt-text font-bold mb-1">レトロフィルター</label>
+              <select id="set-filter" class="w-full bg-black/70 border border-emerald-500/50 rounded px-2.5 py-1.5 text-emerald-200 text-xs">
+                <option value="high">強 (CRT + ディザ)</option>
+                <option value="low">弱 (走査線のみ)</option>
+                <option value="off">OFF</option>
+              </select>
             </div>
             <div>
-              <label class="block text-[11px] text-emerald-300/80 mb-1">宇宙服カラー</label>
-              <select id="set-mp-color" class="w-full bg-black/70 border border-emerald-500/50 rounded px-2 py-1 text-emerald-200 text-xs">
-                <option value="#ea580c">オレンジ</option>
-                <option value="#0284c7">シアン</option>
-                <option value="#65a30d">ライム</option>
-                <option value="#eab308">イエロー</option>
-                <option value="#9333ea">パープル</option>
+              <label class="block crt-text font-bold mb-1">描画解像度</label>
+              <select id="set-res" class="w-full bg-black/70 border border-emerald-500/50 rounded px-2.5 py-1.5 text-emerald-200 text-xs">
+                <option value="0.25">極低 (PS1風)</option>
+                <option value="0.34">標準レトロ</option>
+                <option value="0.55">高精細ローポリ</option>
               </select>
             </div>
           </div>
-          <div class="flex flex-wrap gap-2">
-            <button id="btn-mp-host" class="flex-1 py-1.5 px-2.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs">部屋を作成 (ホスト)</button>
-            <button id="btn-mp-disconnect" class="hidden py-1.5 px-2.5 rounded bg-rose-800 hover:bg-rose-700 text-white font-bold text-xs">切断</button>
-          </div>
-          <div id="mp-room-id-box" class="hidden flex items-center justify-between bg-black/75 border border-amber-400/60 rounded px-2.5 py-1.5">
-            <span class="mono text-xs text-amber-300">ROOM ID: <strong id="mp-room-id-text" class="text-sm text-white select-all"></strong></span>
-            <button id="btn-mp-copy" class="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-500 text-black font-bold text-[11px]">コピー</button>
-          </div>
-          <div class="flex gap-2">
-            <input id="inp-mp-room-id" type="text" maxlength="12" placeholder="ルームID入力 (例: LH4829)" class="flex-1 bg-black/70 border border-emerald-500/50 rounded px-2.5 py-1.5 text-emerald-200 text-xs mono uppercase" />
-            <button id="btn-mp-join" class="px-3 py-1.5 rounded bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs">参加</button>
-          </div>
-          <div id="mp-peers-list" class="text-[11px] text-slate-300 mono bg-black/40 border border-emerald-900/50 rounded p-2 max-h-20 overflow-y-auto">
-            参加者: ソロプレイ中
+          <div class="pt-1">
+            <button id="set-btn-fullscreen" class="w-full py-2 px-3 rounded bg-slate-900 hover:bg-slate-800 border border-slate-600 text-amber-200 font-bold text-xs mono">⛶ 全画面: OFF</button>
           </div>
         </div>
+
+        <!-- PC操作 -->
+        <div id="settings-panel-pc" class="settings-panel hidden space-y-3">
+          <div>
+            <div class="flex justify-between mb-1">
+              <span class="crt-text font-bold">マウス感度</span>
+              <span id="set-sens-val" class="mono crt-amber">1.0x</span>
+            </div>
+            <input id="set-sens" type="range" min="0.3" max="2.5" step="0.1" value="1.0" class="w-full accent-emerald-400" />
+          </div>
+          <div class="pt-1">
+            <button id="set-btn-mode-pc" class="w-full py-2.5 px-3 rounded bg-emerald-900/60 hover:bg-emerald-800 border border-emerald-500/60 text-emerald-200 font-bold text-xs mono">🖱️ PC操作に変更 (現在: ON)</button>
+          </div>
+        </div>
+
+        <!-- タッチ操作 -->
+        <div id="settings-panel-touch" class="settings-panel hidden space-y-3">
+          <div>
+            <div class="flex justify-between mb-1">
+              <span class="crt-text font-bold">タッチ操作感度</span>
+              <span id="set-touch-sens-val" class="mono crt-amber">1.0x</span>
+            </div>
+            <input id="set-touch-sens" type="range" min="0.3" max="2.5" step="0.1" value="1.0" class="w-full accent-emerald-400" />
+          </div>
+          <div class="pt-1">
+            <button id="set-btn-mode-touch" class="w-full py-2.5 px-3 rounded bg-slate-900 hover:bg-slate-800 border border-slate-600 text-slate-300 font-bold text-xs mono">📱 タッチ操作に変更 (軽量化)</button>
+          </div>
+        </div>
+
 
         <div class="pt-2 border-t border-emerald-500/30 flex items-center justify-between gap-2">
           <button id="btn-back-to-title" class="hidden px-3.5 py-2 rounded bg-rose-900/70 hover:bg-rose-800 border border-rose-500/50 text-rose-100 text-xs font-bold">メインメニューへ戻る</button>
           <button id="btn-settings-done" class="ml-auto px-4 py-2 rounded bg-emerald-600 hover:bg-emerald-500 text-black text-xs font-bold">決定して閉じる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- オンライン（マルチプレイ）モーダル -->
+  <div id="online-modal" class="hidden fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="crt-panel w-full max-w-md rounded-xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-sky-500/40 bg-sky-950/40">
+        <span class="mono font-bold text-sm sm:text-base text-sky-300">ONLINE MULTIPLAY // オンライン</span>
+        <button id="btn-close-online" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-sky-500/50 text-sky-200 text-xs font-bold">閉じる</button>
+      </div>
+      <div class="p-4 sm:p-5 space-y-3.5 text-xs sm:text-sm overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <span class="text-sky-300 font-bold">🌐 マルチプレイ (無料P2P・ルームID)</span>
+          <span id="mp-status-badge" class="mono text-[10px] px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300">ソロ</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-sky-300/80 mb-1">プレイヤー名</label>
+            <input id="set-mp-name" type="text" maxlength="12" placeholder="社員名" class="w-full bg-black/70 border border-sky-500/50 rounded px-2 py-1.5 text-sky-100 text-xs mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-sky-300/80 mb-1">宇宙服カラー</label>
+            <select id="set-mp-color" class="w-full bg-black/70 border border-sky-500/50 rounded px-2 py-1.5 text-sky-100 text-xs">
+              <option value="#ea580c">オレンジ</option>
+              <option value="#0284c7">シアン</option>
+              <option value="#65a30d">ライム</option>
+              <option value="#eab308">イエロー</option>
+              <option value="#9333ea">パープル</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-mp-host" class="flex-1 py-2 px-3 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs">部屋を作成 (ホスト)</button>
+          <button id="btn-mp-disconnect" class="hidden py-2 px-3 rounded bg-rose-800 hover:bg-rose-700 text-white font-bold text-xs">切断</button>
+        </div>
+        <div id="mp-room-id-box" class="hidden flex items-center justify-between bg-black/75 border border-amber-400/60 rounded px-2.5 py-2">
+          <span class="mono text-xs text-amber-300">ROOM ID: <strong id="mp-room-id-text" class="text-sm text-white select-all"></strong></span>
+          <button id="btn-mp-copy" class="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-500 text-black font-bold text-[11px]">コピー</button>
+        </div>
+        <div class="flex gap-2">
+          <input id="inp-mp-room-id" type="text" maxlength="12" placeholder="ルームID入力 (例: LH4829)" class="flex-1 bg-black/70 border border-sky-500/50 rounded px-2.5 py-1.5 text-sky-100 text-xs mono uppercase" />
+          <button id="btn-mp-join" class="px-3 py-1.5 rounded bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs">参加</button>
+        </div>
+        <div id="mp-peers-list" class="text-[11px] text-slate-300 mono bg-black/40 border border-sky-900/50 rounded p-2 max-h-24 overflow-y-auto">
+          参加者: ソロプレイ中
+        </div>
+        <div class="pt-2 border-t border-sky-500/30 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-sky-300 font-bold text-xs">💾 セーブファイル選択</span>
+            <span class="text-[10px] text-slate-400">スロットを選んで出撃</span>
+          </div>
+          <div id="online-save-slots-list" class="space-y-2"></div>
+        </div>
+        <div class="pt-2 border-t border-sky-500/30 flex items-center justify-end gap-2">
+          <button id="btn-online-done" class="px-4 py-2 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold">閉じる</button>
         </div>
       </div>
     </div>
@@ -507,6 +619,14 @@
   </div>
 
   <!-- 宇宙船PC ターミナルモーダル -->
+  <!-- 死亡時 生存・死亡メンバーリスト（左側） -->
+  <div id="death-roster-hud" class="hidden fixed left-3 sm:left-5 top-1/2 -translate-y-1/2 z-[58] pointer-events-none">
+    <div class="bg-black/80 border border-slate-700/80 rounded-lg px-3 py-2.5 backdrop-blur-md shadow-xl min-w-[175px] space-y-1.5">
+      <div class="mono text-[10px] font-bold text-slate-400 border-b border-slate-700/70 pb-1">CREW STATUS</div>
+      <div id="death-roster-list" class="space-y-1 text-xs font-bold"></div>
+    </div>
+  </div>
+
   <!-- 館内放送 使用中インジケーター -->
   <div id="pa-active-badge" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[55] pointer-events-none">
     <div class="retro-panel border-2 border-rose-500 bg-rose-950/90 px-4 py-1.5 shadow-xl text-center">
@@ -865,7 +985,7 @@
         osc2.type = 'sine'; osc2.frequency.value = 69;
         filter.type = 'lowpass'; filter.frequency.value = 140;
         this.masterVol = this.masterVol ?? 0.8;
-        this.ambientGain.gain.value = this.muted ? 0 : 0.055 * this.masterVol;
+        this.ambientGain.gain.value = this.muted ? 0 : 0.055 * this.masterVol * (this.sfxVol ?? 1.0);
         osc.connect(filter); osc2.connect(filter);
         filter.connect(this.ambientGain);
         this.ambientGain.connect(this.ctx.destination);
@@ -879,7 +999,7 @@
         osc.type = type;
         osc.frequency.setValueAtTime(freq, now);
         if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
-        const mv = this.masterVol ?? 0.8;
+        const mv = (this.masterVol ?? 0.8) * (this.sfxVol ?? 1.0);
         g.gain.setValueAtTime(vol * mv, now);
         g.gain.exponentialRampToValueAtTime(0.001, now + dur);
         osc.connect(g); g.connect(this.ctx.destination);
@@ -897,7 +1017,7 @@
         f.type = 'bandpass'; f.frequency.value = filterFreq;
         const g = this.ctx.createGain();
         const now = this.ctx.currentTime;
-        const mv = this.masterVol ?? 0.8;
+        const mv = (this.masterVol ?? 0.8) * (this.sfxVol ?? 1.0);
         g.gain.setValueAtTime(vol * mv, now);
         g.gain.exponentialRampToValueAtTime(0.001, now + dur);
         src.connect(f); f.connect(g); g.connect(this.ctx.destination);
@@ -1264,22 +1384,22 @@
     };
 
     const SCRAP_TYPES = [
-      { name: '錆びた歯車', price: 24, color: 0xb45309, shape: 'gear', twoHanded: false },
-      { name: '銅の配管', price: 30, color: 0xd97706, shape: 'pipe', twoHanded: false },
-      { name: '業務用バッテリー', price: 36, color: 0x0284c7, shape: 'box', twoHanded: false },
-      { name: '量子データコア', price: 54, color: 0x10b981, shape: 'core', twoHanded: false },
-      { name: '植木鉢', price: 34, color: 0xc2410c, shape: 'flowerpot', twoHanded: false },
-      { name: 'キーボード', price: 38, color: 0x334155, shape: 'keyboard', twoHanded: false },
-      { name: '段ボール飛行機', price: 46, color: 0xd9a066, shape: 'cardboard_plane', twoHanded: false },
-      { name: '電子ピアノ', price: 88, color: 0x1e293b, shape: 'electric_piano', twoHanded: false },
-      { name: 'アコギギター', price: 76, color: 0xb45309, shape: 'acoustic_guitar', twoHanded: false },
-      { name: 'オルゴール', price: 68, color: 0x92400e, shape: 'music_box', twoHanded: false },
-      { name: '長い鉄パイプ', price: 42, color: 0x64748b, shape: 'iron_pipe', twoHanded: false },
-      { name: 'ペンライト', price: 32, color: 0xef4444, shape: 'penlight', twoHanded: false },
-      { name: '大型エンジンブロック', price: 85, color: 0x64748b, shape: 'heavy_engine', twoHanded: true },
-      { name: '大型金庫', price: 110, color: 0xfacc15, shape: 'heavy_safe', twoHanded: true },
-      { name: '大型ジェネレーター', price: 95, color: 0x0f766e, shape: 'heavy_generator', twoHanded: true },
-      { name: '大型反応炉コア', price: 125, color: 0x9333ea, shape: 'heavy_reactor', twoHanded: true }
+      { name: '錆びた歯車', price: 12, color: 0xb45309, shape: 'gear', twoHanded: false },
+      { name: '銅の配管', price: 15, color: 0xd97706, shape: 'pipe', twoHanded: false },
+      { name: '業務用バッテリー', price: 18, color: 0x0284c7, shape: 'box', twoHanded: false },
+      { name: '量子データコア', price: 27, color: 0x10b981, shape: 'core', twoHanded: false },
+      { name: '植木鉢', price: 17, color: 0xc2410c, shape: 'flowerpot', twoHanded: false },
+      { name: 'キーボード', price: 19, color: 0x334155, shape: 'keyboard', twoHanded: false },
+      { name: '段ボール飛行機', price: 23, color: 0xd9a066, shape: 'cardboard_plane', twoHanded: false },
+      { name: '電子ピアノ', price: 44, color: 0x1e293b, shape: 'electric_piano', twoHanded: false },
+      { name: 'アコギギター', price: 38, color: 0xb45309, shape: 'acoustic_guitar', twoHanded: false },
+      { name: 'オルゴール', price: 34, color: 0x92400e, shape: 'music_box', twoHanded: false },
+      { name: '長い鉄パイプ', price: 21, color: 0x64748b, shape: 'iron_pipe', twoHanded: false },
+      { name: 'ペンライト', price: 16, color: 0xef4444, shape: 'penlight', twoHanded: false },
+      { name: '大型エンジンブロック', price: 42, color: 0x64748b, shape: 'heavy_engine', twoHanded: true },
+      { name: '大型金庫', price: 55, color: 0xfacc15, shape: 'heavy_safe', twoHanded: true },
+      { name: '大型ジェネレーター', price: 47, color: 0x0f766e, shape: 'heavy_generator', twoHanded: true },
+      { name: '大型反応炉コア', price: 62, color: 0x9333ea, shape: 'heavy_reactor', twoHanded: true }
     ];
 
     const state = {
@@ -1303,6 +1423,8 @@
       pcOpen: false,
       monitorOpen: false,
       settingsOpen: false,
+      menuOpen: false,
+      onlineOpen: false,
       debugOpen: false,
       paBroadcasting: false,
       paMicPos: null,
@@ -1313,6 +1435,7 @@
       inCutscene: false,
       gameOver: false,
       isDead: false,
+      isGuestSession: false,
       spectating: false,
       spectateTargetId: null,
       swingAnim: 0,
@@ -1324,12 +1447,18 @@
       velY: 0,
       grounded: true
     };
+    function getTotalDay() {
+      return ((state.cycle || 1) - 1) * MAX_DAYS + (state.day || 1);
+    }
 
     const SAVES_KEY = 'lethal_horizon_saves_v1';
     const SETTINGS_KEY = 'lethal_horizon_settings_v1';
     let appSettings = {
       sensitivity: 1.0,
+      touchSensitivity: 1.0,
       volume: 80,
+      sfxVolume: 100,
+      vcVolume: 100,
       fov: 72,
       retroFilter: 'high',
       retroScale: 0.34,
@@ -1387,10 +1516,13 @@
     }
     function setRetroRendererSize() {
       const sc = Number((typeof appSettings !== 'undefined' && appSettings?.retroScale) || RETRO_SCALE);
-      const rw = Math.max(240, Math.floor(window.innerWidth * sc));
-      const rh = Math.max(135, Math.floor(window.innerHeight * sc));
-      renderer.setPixelRatio(1);
+      const isHighCrisp = sc >= 0.55;
+      const renderScale = isHighCrisp ? 1.0 : sc;
+      const rw = Math.max(240, Math.floor(window.innerWidth * renderScale));
+      const rh = Math.max(135, Math.floor(window.innerHeight * renderScale));
+      renderer.setPixelRatio(isHighCrisp ? Math.min(window.devicePixelRatio || 1, 2) : 1);
       renderer.setSize(rw, rh, false);
+      renderer.domElement.style.imageRendering = isHighCrisp ? 'auto' : 'pixelated';
     }
     setRetroRendererSize();
     renderer.shadowMap.enabled = true;
@@ -1669,6 +1801,78 @@
       return { mesh, col };
     }
 
+    let shipMonitorDisplays = [];
+    function updateShipMonitorDisplays() {
+      if (!shipMonitorDisplays || shipMonitorDisplays.length === 0) return;
+      shipMonitorDisplays.forEach(mon => {
+        const ctx = mon.ctx;
+        const w = mon.canvas.width, h = mon.canvas.height;
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, w, h);
+        if (mon.kind === 'left') {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 8;
+          ctx.strokeRect(10, 10, w - 20, h - 20);
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = 'bold 26px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('MISSION STATUS', w / 2, 54);
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+          ctx.fillRect(28, 70, w - 56, 4);
+
+          ctx.fillStyle = '#7dd3fc';
+          ctx.font = 'bold 44px sans-serif';
+          ctx.fillText(`第 ${state.cycle} 期`, w / 2, 134);
+
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = 'bold 42px sans-serif';
+          ctx.fillText(`${state.day} 日目 / ${MAX_DAYS} 日`, w / 2, 208);
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = 'bold 24px sans-serif';
+          ctx.fillText('設定中の目的地', w / 2, 278);
+
+          ctx.fillStyle = '#34d399';
+          ctx.font = 'bold 42px sans-serif';
+          ctx.fillText(MAPS[state.selectedMap] ? MAPS[state.selectedMap].name : state.selectedMap, w / 2, 334);
+        } else {
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 8;
+          ctx.strokeRect(10, 10, w - 20, h - 20);
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = 'bold 26px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('QUOTA & CREDITS', w / 2, 54);
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+          ctx.fillRect(28, 70, w - 56, 4);
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = 'bold 24px sans-serif';
+          ctx.fillText('現在の所持金', w / 2, 114);
+          ctx.fillStyle = '#34d399';
+          ctx.font = 'bold 54px monospace';
+          ctx.fillText(`${state.money} ￥`, w / 2, 174);
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = 'bold 24px sans-serif';
+          ctx.fillText('今期のノルマ', w / 2, 232);
+          ctx.fillStyle = state.quota >= state.quotaTarget ? '#4ade80' : '#fcd34d';
+          ctx.font = 'bold 44px monospace';
+          ctx.fillText(`${state.quota} / ${state.quotaTarget} ￥`, w / 2, 288);
+
+          const pct = Math.max(0, Math.min(1, state.quota / Math.max(1, state.quotaTarget)));
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(46, 318, w - 92, 30);
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(46, 318, w - 92, 30);
+          ctx.fillStyle = pct >= 1 ? '#22c55e' : '#f59e0b';
+          ctx.fillRect(50, 322, Math.max(0, (w - 100) * pct), 22);
+        }
+        mon.tex.needsUpdate = true;
+      });
+    }
+
     function buildShipInterior(canExitToOutdoor) {
       clearWorld();
       scene.background = new THREE.Color(0x0a101a);
@@ -1813,6 +2017,29 @@
         label: canExitToOutdoor ? '[E] 出発スイッチを押す（宇宙へ帰還・1日終了）' : `[E] 発進スイッチを押す（${MAPS[state.selectedMap].name}へ着陸）`,
         onInteract: () => toggleShipFlight()
       });
+
+      // 2.5 Two Large TV-Style Ship Info Monitors between Switch and Deposit Box
+      shipMonitorDisplays = [];
+      [-2.0, -0.35].forEach((mz, mIdx) => {
+        addWall(3.28, 0.45, mz, 0.62, 0.9, 1.48, darkSteel);
+        const tvStand = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.1, 1.5), ribMat);
+        tvStand.position.set(3.24, 0.92, mz);
+        const tvBezel = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.18, 1.48), ribMat);
+        tvBezel.position.set(3.22, 1.56, mz);
+        const tvBack = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.92, 1.24), darkSteel);
+        tvBack.position.set(3.38, 1.56, mz);
+        const mCan = document.createElement('canvas');
+        mCan.width = 512; mCan.height = 384;
+        const mCtx = mCan.getContext('2d');
+        const mTex = new THREE.CanvasTexture(mCan);
+        const scrMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.02, 1.34), new THREE.MeshBasicMaterial({ map: mTex }));
+        scrMesh.position.set(3.10, 1.56, mz);
+        const led = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.16), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+        led.position.set(3.10, 1.01, mz + 0.5);
+        worldGroup.add(tvStand, tvBezel, tvBack, scrMesh, led);
+        shipMonitorDisplays.push({ kind: mIdx === 0 ? 'left' : 'right', canvas: mCan, ctx: mCtx, tex: mTex });
+      });
+      updateShipMonitorDisplays();
 
       // 3. High-detail Scrap Deposit Box (提出箱)
       const boxMat = new THREE.MeshStandardMaterial({ map: hazTex.map, bumpMap: hazTex.bumpMap, bumpScale: 0.04, roughness: 0.5, metalness: 0.45 });
@@ -2207,7 +2434,7 @@
     function closeTacticalMonitor() {
       state.monitorOpen = false;
       document.getElementById('monitor-modal').classList.add('hidden');
-      if (!state.touchMode && !state.gameOver && !state.pcOpen && !state.settingsOpen) {
+      if (!state.touchMode && !state.gameOver && !state.pcOpen && !(state.settingsOpen || state.menuOpen || state.onlineOpen)) {
         safeRequestPointerLock();
       }
     }
@@ -2225,10 +2452,11 @@
       const scrap = state.inventory[idx];
       state.inventory.splice(idx, 1);
       if (state.selectedSlot >= state.inventory.length) state.selectedSlot = Math.max(0, state.inventory.length - 1);
-      state.money += scrap.price;
+      const prevSurplus = Math.max(0, state.quota - state.quotaTarget);
       state.quota += scrap.price;
+      const nextSurplus = Math.max(0, state.quota - state.quotaTarget);
+      state.money += (nextSurplus - prevSurplus);
       sfx.playCash();
-      showToast(`提出箱に ${scrap.name} を投入！ (+${scrap.price}￥)`, 'border-amber-400 text-amber-200');
       if (mpState.connected) mpSend({ type: 'economy_update', money: state.money, quota: state.quota, quotaTarget: state.quotaTarget, upgrades: state.upgrades });
       saveCurrentSlot(); updateHUD();
     }
@@ -2303,7 +2531,7 @@
     }
 
     function dropActiveItemPhysics() {
-      if (state.pcOpen || state.monitorOpen || state.settingsOpen || state.debugOpen || state.gameOver || state.inCutscene) return;
+      if (state.pcOpen || state.monitorOpen || (state.settingsOpen || state.menuOpen || state.onlineOpen) || state.debugOpen || state.gameOver || state.inCutscene) return;
       const item = state.inventory[state.selectedSlot];
       if (!item) return;
 
@@ -3459,22 +3687,25 @@
       spawnScrapsOnFloor(f1List, 7);
       spawnScrapsOnFloor(f2List, 7);
 
+      const totalDay = getTotalDay();
       const far1 = [...f1List].sort((a, b) => (Math.abs(b.gx) + Math.abs(b.gz)) - (Math.abs(a.gx) + Math.abs(a.gz)));
       const far2 = [...f2List].sort((a, b) => (Math.abs(b.gx) + Math.abs(b.gz)) - (Math.abs(a.gx) + Math.abs(a.gz)));
       const e1 = far1[0] || shuffledRooms[0];
       const e2 = far2[0] || far1[1] || e1;
+      const e3 = far1[1] || far2[1] || shuffledRooms[1] || e2;
 
+      const baseEnemyCount = totalDay >= 3 ? 3 : 2;
       const enemyRoster = [
         { type: 'bracken', name: 'ブラッケン', hp: 3, speed: 3.6 },
         { type: 'coilhead', name: 'コイルヘッド', hp: 4, speed: 5.5 },
         { type: 'thumper', name: 'サンパー', hp: 5, speed: 3.8 },
         { type: 'spider', name: 'バンカー・スパイダー', hp: 4, speed: 3.8 },
         { type: 'jester', name: 'ジェスター', hp: 5, speed: 3.9 }
-      ].sort(() => rng() - 0.5).slice(0, 2);
+      ].sort(() => rng() - 0.5).slice(0, baseEnemyCount);
 
-      const spawnRooms = [e1, e2];
+      const spawnRooms = [e1, e2, e3];
       const enemyConfigs = enemyRoster.map((tpl, idx) => {
-        const sr = spawnRooms[idx];
+        const sr = spawnRooms[idx % spawnRooms.length];
         return {
           type: tpl.type, name: tpl.name, hp: tpl.hp, speed: tpl.speed,
           floor: sr.floor, y: (sr.floor - 1) * FLOOR_H, x: sr.gx * CELL, z: sr.gz * CELL
@@ -3499,10 +3730,11 @@
       }
       const hasFakeExit = rng() < 0.25;
       const fakeIdx = hasFakeExit ? (rng() < 0.5 ? 0 : 1) : -1;
+      const secondFake = (hasFakeExit && totalDay >= 7) ? (rng() < 0.20) : false;
       const emergencyExits = exPick.slice(0, 2).map((r, idx) => ({
         roomKey: `${r.gx},${r.gz},${r.floor}`,
         wallDir: findClosedWall(r),
-        isFake: idx === fakeIdx
+        isFake: (idx === fakeIdx) || (hasFakeExit && idx !== fakeIdx && secondFake)
       }));
 
       return {
@@ -4365,7 +4597,7 @@
           colliders.push({ minX: rxC - 0.6, maxX: rxC + 0.6, minZ: rzC + 2.2, maxZ: rzC + 3.0, minY: by, maxY: by + 1.2 });
 
           if (!currentDungeon.fuelTaken) {
-            const fuelData = { name: '原子炉燃料電池', price: 220, color: 0x34d399, shape: 'fuel_cell', twoHanded: true };
+            const fuelData = { name: '原子炉燃料電池', price: 110, color: 0x34d399, shape: 'fuel_cell', twoHanded: true };
             const fuelMesh = createScrapMesh(fuelData);
             fuelMesh.position.set(rxC, by + 1.32, rzC + 2.6);
             worldGroup.add(fuelMesh);
@@ -4373,7 +4605,7 @@
             const fuelInteract = {
               pos: new THREE.Vector3(rxC, by + 1.2, rzC + 3.0),
               radius: 2.5,
-              label: '[E] 燃料電池を引き抜く (220￥・両手持ち)',
+              label: '[E] 燃料電池を引き抜く (110￥・両手持ち)',
               onInteract: () => {
                 if (currentDungeon.fuelTaken) return;
                 if (isHoldingTwoHanded()) {
@@ -4425,7 +4657,8 @@
                   .filter(r => r.type !== 'entrance' && r.type !== 'reactor_room' && r.type !== 'mega_warehouse' && r.type !== 'turbine_hall' && r.type !== 'stairs')
                   .sort((a, b) => Math.hypot(b.gx * CELL - playerRig.position.x, b.gz * CELL - playerRig.position.z) - Math.hypot(a.gx * CELL - playerRig.position.x, a.gz * CELL - playerRig.position.z));
                 let rIdx = 0;
-                while (enemies.length < 3 && farRooms.length > 0) {
+                const targetAfterBlackout = enemies.length + 1;
+                while (enemies.length < targetAfterBlackout && farRooms.length > 0) {
                   const activeTypes = new Set(enemies.map(e => e.type));
                   const pool = roster.filter(t => !activeTypes.has(t.type));
                   const tpl = (pool.length > 0 ? pool : roster)[Math.floor(Math.random() * (pool.length > 0 ? pool.length : roster.length))];
@@ -4434,13 +4667,13 @@
                   const sy = ((sr.floor || 1) - 1) * FLOOR_H;
                   const sx = sr.gx * CELL, sz = sr.gz * CELL;
                   const ec = { type: tpl.type, name: tpl.name, hp: tpl.hp, speed: tpl.speed, floor: sr.floor || 1, y: sy, x: sx, z: sz };
+                  const newCfgIdx = currentDungeon.enemyConfigs.length;
                   currentDungeon.enemyConfigs.push(ec);
                   const em = createEnemyMesh(ec.type);
                   em.position.set(sx, sy, sz);
                   worldGroup.add(em);
-                  enemies.push({ ref: ec, type: ec.type, name: ec.name, mesh: em, pos: new THREE.Vector3(sx, sy, sz), hp: ec.hp, speed: ec.speed, stunTimer: 0 });
+                  enemies.push({ cfgIdx: newCfgIdx, ref: ec, type: ec.type, name: ec.name, mesh: em, pos: new THREE.Vector3(sx, sy, sz), hp: ec.hp, speed: ec.speed, stunTimer: 0 });
                 }
-                showToast('⚠️ 燃料電池を回収！施設全体が停電し、敵が合計3体になった！', 'border-rose-500 text-rose-200');
                 if (mpState.connected) mpSend({ type: 'fuel_taken' });
               }
             };
@@ -4543,7 +4776,6 @@
               });
               securityGates = [];
               sfx.playSwitch();
-              showToast('セキュリティロックを解除しました！', 'border-emerald-400 text-emerald-200');
               if (mpState.connected) mpSend({ type: 'breaker_unlock' });
             }
           });
@@ -4761,7 +4993,7 @@
     }
 
     function dropRadioDecoy() {
-      if (state.pcOpen || state.monitorOpen || state.settingsOpen || state.debugOpen || state.gameOver || state.inCutscene) return;
+      if (state.pcOpen || state.monitorOpen || (state.settingsOpen || state.menuOpen || state.onlineOpen) || state.debugOpen || state.gameOver || state.inCutscene) return;
       const item = state.inventory[state.selectedSlot];
       if (!item || item.id !== 'radio') return;
       if (state.phase !== 'indoor' && state.phase !== 'outdoor') {
@@ -4856,8 +5088,9 @@
         });
       } else if (state.phase === 'ship_landed') {
         if (state.inCutscene) return;
+        const quotaAdd = (state.day >= MAX_DAYS && state.quota >= state.quotaTarget) ? (100 + Math.floor(Math.random() * 201)) : 0;
         if (mpState.connected) {
-          mpSend({ type: 'takeoff' });
+          mpSend({ type: 'takeoff', quotaAdd });
         }
         revivePlayerForNewDay();
         playCutscene('takeoff', () => {
@@ -4871,13 +5104,13 @@
               state.cycle++;
               state.day = 1;
               state.quota = 0;
-              state.quotaTarget = Math.round(state.quotaTarget * 1.5);
+              state.quotaTarget += quotaAdd;
               state.phase = 'ship_orbit';
               revivePlayerForNewDay();
               currentDungeon = null;
               buildShipInterior(false);
               updateHUD();
-              saveCurrentSlot(); showToast(`ノルマ達成！第${state.cycle}期開始・新ノルマ ${state.quotaTarget}￥（1.5倍）！`, 'border-amber-400 text-amber-200');
+              saveCurrentSlot(); showToast(`ノルマ達成！第${state.cycle}期開始・新ノルマ ${state.quotaTarget}￥（+${quotaAdd}￥）！`, 'border-amber-400 text-amber-200');
             } else {
               playEjectionCutscene(() => showEndModal());
             }
@@ -4915,7 +5148,6 @@
       state.phase = 'indoor';
       fadeTransition(() => {
         buildIndoorWorld();
-        showToast('施設内に侵入しました。穴と2体の脅威に警戒してください！', 'border-rose-500 text-rose-200');
       });
     }
 
@@ -4928,7 +5160,6 @@
         if (viaEmergencyExit) {
           playerRig.position.set(6.8, 0, -36.2);
           playerRig.rotation.y = Math.PI;
-          showToast('非常口から屋外へ脱出した！', 'border-emerald-400 text-emerald-200');
         } else {
           playerRig.position.set(0, 0, -35.8);
           playerRig.rotation.y = Math.PI;
@@ -5037,8 +5268,9 @@
 
     function applySettings() {
       sfx.masterVol = (appSettings.volume ?? 80) / 100;
+      sfx.sfxVol = (appSettings.sfxVolume ?? 100) / 100;
       if (sfx.ambientGain && sfx.ctx) {
-        sfx.ambientGain.gain.value = sfx.muted ? 0 : 0.055 * sfx.masterVol;
+        sfx.ambientGain.gain.value = sfx.muted ? 0 : 0.055 * sfx.masterVol * sfx.sfxVol;
       }
       const lp = !!appSettings.lowPerf;
       renderer.shadowMap.enabled = !lp;
@@ -5050,8 +5282,9 @@
 
       const scanEl = document.querySelector('.scanlines');
       const ditherEl = document.querySelector('.retro-dither');
-      if (lp || appSettings.retroFilter === 'off') {
-        scanEl.style.display = (lp && appSettings.retroFilter !== 'off') ? 'block' : 'none';
+      const isHighCrisp = Number(appSettings.retroScale) >= 0.55;
+      if (lp || appSettings.retroFilter === 'off' || isHighCrisp) {
+        scanEl.style.display = (!isHighCrisp && appSettings.retroFilter !== 'off') ? 'block' : 'none';
         ditherEl.style.display = 'none';
       } else if (appSettings.retroFilter === 'low') {
         scanEl.style.display = 'block';
@@ -5065,8 +5298,23 @@
 
       document.getElementById('set-sens').value = appSettings.sensitivity;
       document.getElementById('set-sens-val').textContent = `${Number(appSettings.sensitivity).toFixed(1)}x`;
+      const tSensEl = document.getElementById('set-touch-sens');
+      if (tSensEl) {
+        tSensEl.value = appSettings.touchSensitivity ?? 1.0;
+        document.getElementById('set-touch-sens-val').textContent = `${Number(appSettings.touchSensitivity ?? 1.0).toFixed(1)}x`;
+      }
       document.getElementById('set-vol').value = appSettings.volume;
       document.getElementById('set-vol-val').textContent = `${appSettings.volume}%`;
+      const sfxVolEl = document.getElementById('set-sfx-vol');
+      if (sfxVolEl) {
+        sfxVolEl.value = appSettings.sfxVolume ?? 100;
+        document.getElementById('set-sfx-vol-val').textContent = `${appSettings.sfxVolume ?? 100}%`;
+      }
+      const vcVolEl = document.getElementById('set-vc-vol');
+      if (vcVolEl) {
+        vcVolEl.value = appSettings.vcVolume ?? 100;
+        document.getElementById('set-vc-vol-val').textContent = `${appSettings.vcVolume ?? 100}%`;
+      }
       document.getElementById('set-fov').value = appSettings.fov;
       document.getElementById('set-fov-val').textContent = `${appSettings.fov}°`;
       document.getElementById('set-filter').value = appSettings.retroFilter;
@@ -5094,6 +5342,7 @@
     }
 
     function saveCurrentSlot(silent = false) {
+      if (mpState.role === 'guest' || state.isGuestSession) return;
       const arr = loadSavesArray();
       arr[state.activeSlot] = {
         cycle: state.cycle,
@@ -5113,6 +5362,8 @@
     }
 
     function startFromSaveSlot(slotIdx, isNew = false) {
+      if (mpState.role === 'guest') disconnectMP();
+      state.isGuestSession = false;
       state.activeSlot = slotIdx;
       const arr = loadSavesArray();
       const saved = !isNew ? arr[slotIdx] : null;
@@ -5154,6 +5405,8 @@
 
       saveCurrentSlot(true);
       sfx.init();
+      document.getElementById('solo-save-modal').classList.add('hidden');
+      document.getElementById('online-modal').classList.add('hidden');
       document.getElementById('title-screen').classList.add('hidden');
       document.getElementById('hud').classList.remove('hidden');
       document.getElementById('crosshair').classList.remove('hidden');
@@ -5172,10 +5425,11 @@
     }
 
     function renderSaveSlots() {
-      const list = document.getElementById('save-slots-list');
       const arr = loadSavesArray();
-      list.innerHTML = '';
-      arr.forEach((s, idx) => {
+      const targets = [document.getElementById('save-slots-list'), document.getElementById('online-save-slots-list')].filter(Boolean);
+      targets.forEach(list => {
+        list.innerHTML = '';
+        arr.forEach((s, idx) => {
         const card = document.createElement('div');
         card.className = 'retro-subpanel flex items-center justify-between gap-3 p-2.5 sm:p-3 ' +
           (s ? 'border-emerald-500' : 'border-slate-700');
@@ -5228,6 +5482,53 @@
           b.className = 'px-2.5 py-1.5 rounded-lg bg-rose-600 text-white font-bold text-xs';
         }
       }));
+      });
+    }
+
+    function openIngameMenuModal() {
+      state.menuOpen = true;
+      if (document.pointerLockElement) document.exitPointerLock();
+      const isOnline = mpState.connected || mpState.role !== 'solo';
+      document.getElementById('btn-ingame-open-online').classList.toggle('hidden', !isOnline);
+      document.getElementById('ingame-menu-modal').classList.remove('hidden');
+    }
+
+    function closeIngameMenuModal(resumePointer = true) {
+      state.menuOpen = false;
+      document.getElementById('ingame-menu-modal').classList.add('hidden');
+      const inMenu = !document.getElementById('title-screen').classList.contains('hidden');
+      if (resumePointer && !inMenu && !state.touchMode && !state.gameOver && !state.pcOpen && !state.monitorOpen && !state.settingsOpen && !state.onlineOpen) {
+        safeRequestPointerLock();
+      }
+    }
+
+    function openIngameOnlineModal() {
+      state.onlineOpen = true;
+      if (document.pointerLockElement) document.exitPointerLock();
+      const badge = document.getElementById('ingame-mp-badge');
+      const roleLabel = mpState.role === 'host' ? `ホスト (ROOM: ${mpState.roomCode})` : `ゲスト (ROOM: ${mpState.roomCode})`;
+      if (badge) badge.textContent = roleLabel;
+      const nEl = document.getElementById('ingame-mp-name');
+      const cEl = document.getElementById('ingame-mp-color');
+      if (nEl) nEl.value = appSettings.playerName || '社員';
+      if (cEl) cEl.value = appSettings.suitColor || '#ea580c';
+      const peersEl = document.getElementById('ingame-mp-peers');
+      const srcPeersEl = document.getElementById('mp-peers-list');
+      if (peersEl && srcPeersEl) peersEl.textContent = srcPeersEl.textContent;
+      document.getElementById('ingame-online-modal').classList.remove('hidden');
+    }
+
+    function closeIngameOnlineModal(resumeGame = false) {
+      state.onlineOpen = false;
+      document.getElementById('ingame-online-modal').classList.add('hidden');
+      if (resumeGame) {
+        const inMenu = !document.getElementById('title-screen').classList.contains('hidden');
+        if (!inMenu && !state.touchMode && !state.gameOver && !state.pcOpen && !state.monitorOpen && !state.settingsOpen) {
+          safeRequestPointerLock();
+        }
+      } else {
+        openIngameMenuModal();
+      }
     }
 
     function openSettingsModal() {
@@ -5325,7 +5626,6 @@
       if (twoHanded) state.selectedSlot = state.inventory.length - 1;
       if (mpState.connected) mpSend({ type: 'economy_update', money: state.money, quota: state.quota, quotaTarget: state.quotaTarget, upgrades: state.upgrades });
       sfx.playCash();
-      showToast(`${name} を購入しました！`);
       renderPC();
       updateHUD();
     }
@@ -5337,17 +5637,18 @@
       scraps.forEach(s => { earned += s.price; });
       state.inventory = state.inventory.filter(it => it.kind !== 'scrap');
       if (state.selectedSlot >= state.inventory.length) state.selectedSlot = Math.max(0, state.inventory.length - 1);
-      state.money += earned;
+      const prevSurplus = Math.max(0, state.quota - state.quotaTarget);
       state.quota += earned;
+      const nextSurplus = Math.max(0, state.quota - state.quotaTarget);
+      state.money += (nextSurplus - prevSurplus);
       if (mpState.connected) mpSend({ type: 'economy_update', money: state.money, quota: state.quota, quotaTarget: state.quotaTarget, upgrades: state.upgrades });
       sfx.playCash();
-      showToast(`スクラップを売却して ${earned}￥ 獲得しました！`);
       renderPC();
       updateHUD();
     }
 
     function useActiveItem() {
-      if (state.pcOpen || state.monitorOpen || state.settingsOpen || state.debugOpen || state.gameOver || state.inCutscene) return;
+      if (state.pcOpen || state.monitorOpen || (state.settingsOpen || state.menuOpen || state.onlineOpen) || state.debugOpen || state.gameOver || state.inCutscene) return;
       const item = state.inventory[state.selectedSlot];
       if (!item) return;
 
@@ -5419,7 +5720,7 @@
             hitCount++;
           }
         });
-        enemies = enemies.filter(e => e.hp > 0); showToast(hitCount > 0 ? (debugState.oneHitKill ? '⚡ 一撃撃破！' : '⚡ 電撃が命中！敵を5秒間スタンさせた！') : '⚡ 電撃を放った！', 'border-cyan-400 text-cyan-200');
+        enemies = enemies.filter(e => e.hp > 0);
       } else if (item.id === 'grenade') {
         sfx.playStun();
         sfx.playHit();
@@ -5449,7 +5750,6 @@
         state.inventory.splice(state.selectedSlot, 1);
         if (state.selectedSlot >= state.inventory.length) state.selectedSlot = Math.max(0, state.inventory.length - 1);
         updateHUD();
-        showToast(stunned > 0 ? `💥 閃光炸裂！周囲の敵${stunned}体を6秒間スタン！` : '💥 スタングレネードが炸裂した！', 'border-amber-400 text-amber-200');
       } else if (item.kind === 'scrap' && (item.shape === 'electric_piano' || item.shape === 'acoustic_guitar' || item.shape === 'music_box')) {
         const playing = sfx.toggleScrapSong(item.shape);
         const label = item.shape === 'electric_piano' ? '🎹 電子ピアノ' : (item.shape === 'acoustic_guitar' ? '🎸 アコギギター' : '🎶 オルゴール');
@@ -5471,7 +5771,6 @@
           if (dist < reach && forward.dot(toEn.normalize()) > 0.35) {
             const dmg = debugState.oneHitKill ? 999 : 1;
             sfx.playHit();
-            showToast(`${en.name} に${item.name}が命中！`, 'border-amber-400 text-amber-200');
             if (mpState.connected && mpState.role === 'guest') {
               mpSend({ type: 'enemy_hit', idx, dmg, stun: 1.2 });
             } else {
@@ -5482,7 +5781,6 @@
               if (en.hp <= 0) {
                 worldGroup.remove(en.mesh);
                 enemies.splice(idx, 1);
-                showToast(`${en.name} を撃破した！`, 'border-emerald-400 text-emerald-200');
               }
             }
           }
@@ -5496,7 +5794,7 @@
         showToast('🔋 トランシーバーのバッテリーがありません（宇宙船で充電してください）', 'border-rose-400 text-rose-200');
         active = false;
       }
-      const canTalk = !!(active && item && item.id === 'walkie' && (item.battery ?? 100) > 0 && !state.isDead && !state.pcOpen && !state.monitorOpen && !state.settingsOpen && !state.debugOpen && !state.gameOver && !state.inCutscene);
+      const canTalk = !!(active && item && item.id === 'walkie' && (item.battery ?? 100) > 0 && !state.isDead && !state.pcOpen && !state.monitorOpen && !(state.settingsOpen || state.menuOpen || state.onlineOpen) && !state.debugOpen && !state.gameOver && !state.inCutscene);
       if (state.walkieOn === canTalk) return;
       state.walkieOn = canTalk;
       sfx.playWalkieBeep(canTalk);
@@ -5654,12 +5952,19 @@
           ? 'py-2 px-2 rounded bg-slate-900 hover:bg-slate-800 border border-slate-600 text-slate-400 font-bold text-[11px] mono'
           : 'py-2 px-2 rounded bg-emerald-900/60 hover:bg-emerald-800 border border-emerald-500/60 text-emerald-200 font-bold text-[11px] mono';
       }
-      const tBtn = document.getElementById('set-btn-touch');
-      if (tBtn) {
-        tBtn.textContent = state.touchMode ? '📱 タッチ・軽量: ON' : '📱 タッチ・軽量: OFF';
-        tBtn.className = state.touchMode
-          ? 'py-2 px-2 rounded bg-sky-900/70 hover:bg-sky-800 border border-sky-400/70 text-sky-200 font-bold text-[11px] mono'
-          : 'py-2 px-2 rounded bg-slate-900 hover:bg-slate-800 border border-slate-600 text-slate-300 font-bold text-[11px] mono';
+      const pcModeBtn = document.getElementById('set-btn-mode-pc');
+      if (pcModeBtn) {
+        pcModeBtn.textContent = !state.touchMode ? '🖱️ PC操作 (使用中)' : '🖱️ PC操作に変更';
+        pcModeBtn.className = !state.touchMode
+          ? 'w-full py-2.5 px-3 rounded bg-emerald-900/60 hover:bg-emerald-800 border border-emerald-500/60 text-emerald-200 font-bold text-xs mono'
+          : 'w-full py-2.5 px-3 rounded bg-slate-900 hover:bg-slate-800 border border-slate-600 text-slate-300 font-bold text-xs mono';
+      }
+      const touchModeBtn = document.getElementById('set-btn-mode-touch');
+      if (touchModeBtn) {
+        touchModeBtn.textContent = state.touchMode ? '📱 タッチ操作 (使用中)' : '📱 タッチ操作に変更 (軽量化)';
+        touchModeBtn.className = state.touchMode
+          ? 'w-full py-2.5 px-3 rounded bg-sky-900/70 hover:bg-sky-800 border border-sky-400/70 text-sky-200 font-bold text-xs mono'
+          : 'w-full py-2.5 px-3 rounded bg-slate-900 hover:bg-slate-800 border border-slate-600 text-slate-300 font-bold text-xs mono';
       }
       const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
       const fBtn = document.getElementById('set-btn-fullscreen');
@@ -5672,27 +5977,7 @@
     }
 
     function updateHUD() {
-      document.getElementById('hud-cycle').textContent = `第${state.cycle}期`;
-      document.getElementById('hud-day').textContent = `${state.day}日目 / ${MAX_DAYS}日`;
-      document.getElementById('hud-money').textContent = state.money;
-      document.getElementById('hud-quota-current').textContent = state.quota;
-      document.getElementById('hud-quota-target').textContent = state.quotaTarget;
-      document.getElementById('hud-selected-map').textContent = MAPS[state.selectedMap].name;
-
-      let loc = '宇宙船内';
-      let obj = 'PCで目的地を選び、発進スイッチを押してください';
-      if (state.phase === 'ship_landed') {
-        loc = `${MAPS[state.selectedMap].name}（船内）`;
-        obj = '外へ出て探索し、スクラップを提出箱へ入れて出発スイッチで帰還';
-      } else if (state.phase === 'outdoor') {
-        loc = MAPS[state.selectedMap].outdoorDesc;
-        obj = '曲がり道や地形を抜けて前方の施設へ侵入してください';
-      } else if (state.phase === 'indoor') {
-        loc = MAPS[state.selectedMap].indoorDesc;
-        obj = '穴やトラップを避けつつスクラップを回収し、入口ドアから生還してください';
-      }
-      document.getElementById('hud-location').textContent = loc;
-      document.getElementById('hud-objective').textContent = obj;
+      updateShipMonitorDisplays();
 
       updateVitalsUI();
 
@@ -5836,7 +6121,7 @@
       state.debugOpen = false;
       document.getElementById('debug-modal').classList.add('hidden');
       const inMenu = !document.getElementById('title-screen').classList.contains('hidden');
-      if (!inMenu && !state.touchMode && !state.gameOver && !state.pcOpen && !state.monitorOpen && !state.settingsOpen) {
+      if (!inMenu && !state.touchMode && !state.gameOver && !state.pcOpen && !state.monitorOpen && !(state.settingsOpen || state.menuOpen || state.onlineOpen)) {
         safeRequestPointerLock();
       }
     }
@@ -5911,7 +6196,7 @@
       }
       const key = val.slice(6);
       if (key === 'fuel_cell') {
-        return { kind: 'scrap', id: `dbg_fuel_${Date.now()}`, name: '反応炉燃料電池', price: 180, icon: '🔋', twoHanded: true, shape: 'fuel_cell', color: 0x10b981 };
+        return { kind: 'scrap', id: `dbg_fuel_${Date.now()}`, name: '反応炉燃料電池', price: 90, icon: '🔋', twoHanded: true, shape: 'fuel_cell', color: 0x10b981 };
       }
       const st = SCRAP_TYPES[parseInt(key, 10)] || SCRAP_TYPES[0];
       return { kind: 'scrap', id: `dbg_scrap_${Date.now()}_${Math.floor(Math.random() * 1000)}`, name: st.name, price: st.price, icon: st.twoHanded ? '🪨' : '📦', twoHanded: !!st.twoHanded, shape: st.shape, color: st.color };
@@ -5978,7 +6263,7 @@
           state.cycle++;
           state.day = 1;
           state.quota = 0;
-          state.quotaTarget = Math.round(state.quotaTarget * 1.5);
+          state.quotaTarget += (100 + Math.floor(Math.random() * 201));
           state.phase = 'ship_orbit';
           currentDungeon = null;
           fadeTransition(() => {
@@ -6021,7 +6306,7 @@
       }
       if (state.debugOpen && e.code === 'Escape') { closeDebugModal(); return; }
       if (state.pcOpen && e.code === 'Escape') { closePC(); return; }
-      if (state.pcOpen || state.monitorOpen || state.settingsOpen || state.debugOpen || state.gameOver || state.inCutscene) return;
+      if (state.pcOpen || state.monitorOpen || (state.settingsOpen || state.menuOpen || state.onlineOpen) || state.debugOpen || state.gameOver || state.inCutscene) return;
 
       if (e.code === 'Space') doJump();
       if (e.code === 'KeyE') tryInteract();
@@ -6058,7 +6343,7 @@
     });
 
     window.addEventListener('wheel', e => {
-      if (state.pcOpen || state.monitorOpen || state.settingsOpen || state.debugOpen || state.gameOver || state.inCutscene) return;
+      if (state.pcOpen || state.monitorOpen || (state.settingsOpen || state.menuOpen || state.onlineOpen) || state.debugOpen || state.gameOver || state.inCutscene) return;
       if (isHoldingTwoHanded()) return;
       state.selectedSlot = (state.selectedSlot + (e.deltaY > 0 ? 1 : -1) + MAX_INVENTORY) % MAX_INVENTORY;
       updateHUD();
@@ -6070,7 +6355,7 @@
 
     document.addEventListener('mousemove', e => {
       const titleHidden = document.getElementById('title-screen').classList.contains('hidden');
-      if (!titleHidden || state.pcOpen || state.monitorOpen || state.settingsOpen || state.debugOpen || state.gameOver || state.inCutscene || state.touchMode) {
+      if (!titleHidden || state.pcOpen || state.monitorOpen || (state.settingsOpen || state.menuOpen || state.onlineOpen) || state.debugOpen || state.gameOver || state.inCutscene || state.touchMode) {
         lastMousePos = null;
         return;
       }
@@ -6100,7 +6385,7 @@
 
     renderer.domElement.addEventListener('mousedown', e => {
       const titleHidden = document.getElementById('title-screen').classList.contains('hidden');
-      if (!titleHidden || state.pcOpen || state.monitorOpen || state.settingsOpen || state.debugOpen || state.gameOver || state.inCutscene) return;
+      if (!titleHidden || state.pcOpen || state.monitorOpen || (state.settingsOpen || state.menuOpen || state.onlineOpen) || state.debugOpen || state.gameOver || state.inCutscene) return;
       sfx.init();
       const curIt = state.inventory[state.selectedSlot];
       if (document.pointerLockElement === renderer.domElement) {
@@ -6126,7 +6411,7 @@
       if (e.button === 0 && state.walkieOn) setWalkieTalking(false);
       if (!isMouseDragging) return;
       const titleHidden = document.getElementById('title-screen').classList.contains('hidden');
-      if (titleHidden && document.pointerLockElement !== renderer.domElement && dragDist < 6 && e.button === 0 && !state.pcOpen && !state.monitorOpen && !state.settingsOpen && !state.gameOver && !state.inCutscene) {
+      if (titleHidden && document.pointerLockElement !== renderer.domElement && dragDist < 6 && e.button === 0 && !state.pcOpen && !state.monitorOpen && !(state.settingsOpen || state.menuOpen || state.onlineOpen) && !state.gameOver && !state.inCutscene) {
         useActiveItem();
       }
       isMouseDragging = false;
@@ -6166,6 +6451,8 @@
       const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
       const bMenu = document.getElementById('btn-fullscreen-menu');
       if (bMenu) bMenu.textContent = isFs ? '⛶ 全画面解除' : '⛶ 全画面 (PWA)';
+      const bSolo = document.getElementById('btn-fullscreen-solo');
+      if (bSolo) bSolo.textContent = isFs ? '⛶ 全画面解除' : '⛶ 全画面 (PWA)';
       syncSettingsToggles();
     }
 
@@ -6202,6 +6489,8 @@
     document.addEventListener('fullscreenchange', updateFullscreenButtons);
     document.addEventListener('webkitfullscreenchange', updateFullscreenButtons);
     document.getElementById('btn-fullscreen-menu').addEventListener('click', toggleFullscreenMode);
+    const bFsSolo = document.getElementById('btn-fullscreen-solo');
+    if (bFsSolo) bFsSolo.addEventListener('click', toggleFullscreenMode);
 
     // Multi-touch virtual joystick & independent right-thumb look controls
     const touchMoveZone = document.getElementById('touch-move-zone');
@@ -6264,7 +6553,7 @@
       e.preventDefault();
       const t = Array.from(e.touches).find(pt => pt.identifier === lookTouchId);
       if (!t || !lastLookTouch) return;
-      const sens = 0.0048 * (appSettings.sensitivity || 1.0);
+      const sens = 0.0048 * (appSettings.touchSensitivity || 1.0);
       playerRig.rotation.y -= (t.clientX - lastLookTouch.x) * sens;
       pitchObj.rotation.x = Math.max(-1.45, Math.min(1.45, pitchObj.rotation.x - (t.clientY - lastLookTouch.y) * sens));
       lastLookTouch = { x: t.clientX, y: t.clientY };
@@ -6365,7 +6654,7 @@
     }
 
     function tryInteract() {
-      if (activeTarget && !state.pcOpen && !state.monitorOpen && !state.settingsOpen && !state.gameOver && !state.inCutscene) activeTarget.onInteract();
+      if (activeTarget && !state.pcOpen && !state.monitorOpen && !(state.settingsOpen || state.menuOpen || state.onlineOpen) && !state.gameOver && !state.inCutscene) activeTarget.onInteract();
     }
 
     function collectScrap(sc, fromNet = false) {
@@ -6516,6 +6805,10 @@
 
       if (state.gameOver || state.inCutscene) return;
       if (state.isDead && !state.spectating) {
+        if (mpState.connected && mpState.role === 'host' && state.phase !== 'indoor' && currentDungeon && currentDungeon.enemyConfigs) {
+          simulateOffPhaseEnemiesHost(dt);
+        }
+        updateSpeakingAndRosterUI();
         updateMultiplayer(dt);
         return;
       }
@@ -6540,6 +6833,10 @@
         playerRig.position.set(target.x, target.y, target.z);
         playerRig.rotation.y = target.rotY;
         pitchObj.rotation.x = -0.18;
+        if (mpState.connected && mpState.role === 'host' && state.phase !== 'indoor' && currentDungeon && currentDungeon.enemyConfigs) {
+          simulateOffPhaseEnemiesHost(dt);
+        }
+        updateSpeakingAndRosterUI();
         camera.position.set(0, 0.35, 1.85);
         updateMultiplayer(dt);
         renderer.render(scene, camera);
@@ -6556,7 +6853,7 @@
         pitchObj.rotation.x = -0.04 + Math.cos(now * 0.00028) * 0.05;
       }
 
-      if (!state.pcOpen && !state.monitorOpen && !state.settingsOpen && !state.debugOpen && titleHidden) {
+      if (!state.pcOpen && !state.monitorOpen && !(state.settingsOpen || state.menuOpen || state.onlineOpen) && !state.debugOpen && titleHidden) {
         let moveX = 0, moveZ = 0;
         if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
         if (keys['KeyS'] || keys['ArrowDown']) moveZ += 1;
@@ -6838,7 +7135,7 @@
       if (activeItemNow && activeItemNow.shape === 'cardboard_plane' && handScrapHolder.children[0]) {
         const prop = handScrapHolder.children[0].userData.propeller;
         const movingNow = (keys['KeyW'] || keys['KeyS'] || keys['KeyA'] || keys['KeyD'] || keys['ArrowUp'] || keys['ArrowDown'] || keys['ArrowLeft'] || keys['ArrowRight'] || Math.abs(touchMove.x) > 0.08 || Math.abs(touchMove.y) > 0.08);
-        if (prop && movingNow && !state.pcOpen && !state.monitorOpen && !state.settingsOpen) {
+        if (prop && movingNow && !state.pcOpen && !state.monitorOpen && !(state.settingsOpen || state.menuOpen || state.onlineOpen)) {
           prop.rotation.z += dt * 16;
         }
       }
@@ -6875,7 +7172,8 @@
         if (state.flashlightOn) {
           const flItem = (curIt && curIt.id === 'flashlight') ? curIt : state.inventory.find(i => i.id === 'flashlight' && (i.battery ?? 100) > 0);
           if (flItem) {
-            flItem.battery = Math.max(0, (flItem.battery ?? 100) - dt * 0.46);
+            const flDrain = getTotalDay() >= 7 ? (0.46 / 0.66) : 0.46;
+            flItem.battery = Math.max(0, (flItem.battery ?? 100) - dt * flDrain);
             if (flItem.battery <= 0) {
               flItem.battery = 0;
               state.flashlightOn = false;
@@ -7096,9 +7394,12 @@
             en.mesh.lookAt(targetPos.x, en.pos.y, targetPos.z);
           }
           en.ref.x = en.pos.x; en.ref.y = en.pos.y; en.ref.z = en.pos.z;
+          en.ref.rotY = en.mesh.rotation.y;
           en.ref.floor = en.pos.y >= 3.0 ? 2 : 1;
           moved = Math.hypot(en.pos.x - prevX, en.pos.z - prevZ) > 0.002;
         }
+        en._hostMoving = moved;
+        en.ref._moving = moved;
 
         animateEnemyMesh(en, idx, moved, false);
         if (distToPlayer < 1.15 && state.hitInvuln <= 0 && !state.isDead) {
@@ -7134,7 +7435,6 @@
               gr.timer = 12.0;
               gr.particles.visible = true;
               sfx.playGasHiss();
-              showToast('☣️ ガス室が作動！有毒ガスが噴射されている！', 'border-lime-400 text-lime-200');
               if (mpState.connected) mpSend({ type: 'gas_trigger', gasId: gr.id });
             }
             if (gr.room.gasState === 'spraying' && !gr.exposedLocal) {
@@ -7155,11 +7455,14 @@
         } else {
           vcState.pitchMode = 'normal';
           gHud.classList.add('hidden');
-          showToast('🧪 ガス効果が切れて声が元に戻った', 'border-slate-400 text-slate-200');
         }
       }
 
       updateVitalsUI();
+      if (mpState.connected && mpState.role === 'host' && state.phase !== 'indoor' && currentDungeon && currentDungeon.enemyConfigs) {
+        simulateOffPhaseEnemiesHost(dt);
+      }
+      updateSpeakingAndRosterUI();
 
       updateMultiplayer(dt);
       updateInteractableTarget();
@@ -7174,27 +7477,81 @@
       setRetroRendererSize();
     });
 
-    document.getElementById('btn-open-settings-menu').addEventListener('click', openSettingsModal);
-    document.getElementById('btn-open-settings-hud').addEventListener('click', openSettingsModal);
-    document.getElementById('btn-close-settings').addEventListener('click', closeSettingsModal);
-    document.getElementById('btn-settings-done').addEventListener('click', closeSettingsModal);
-    document.getElementById('btn-back-to-title').addEventListener('click', () => {
+    function returnToMainMenu() {
       saveCurrentSlot(true);
+      if (mpState.connected || mpState.role !== 'solo') disconnectMP();
+      state.isGuestSession = false;
       sfx.setRadioPlaying(false);
       closeSettingsModal();
+      closeIngameMenuModal(false);
+      state.onlineOpen = false;
+      document.getElementById('ingame-online-modal').classList.add('hidden');
       document.getElementById('hud').classList.add('hidden');
       document.getElementById('crosshair').classList.add('hidden');
       document.getElementById('touch-controls').classList.add('hidden');
       renderSaveSlots();
       document.getElementById('title-screen').classList.remove('hidden');
+    }
+
+    document.getElementById('btn-open-settings-menu').addEventListener('click', openSettingsModal);
+    document.getElementById('btn-open-settings-hud').addEventListener('click', () => { sfx.playClick(); openIngameMenuModal(); });
+    document.getElementById('btn-close-ingame-menu').addEventListener('click', () => { sfx.playClick(); closeIngameMenuModal(true); });
+    document.getElementById('btn-ingame-resume').addEventListener('click', () => { sfx.playClick(); closeIngameMenuModal(true); });
+    document.getElementById('btn-ingame-open-settings').addEventListener('click', () => { sfx.playClick(); closeIngameMenuModal(false); openSettingsModal(); });
+    document.getElementById('btn-ingame-open-online').addEventListener('click', () => { sfx.playClick(); closeIngameMenuModal(false); openIngameOnlineModal(); });
+    document.getElementById('btn-ingame-back-title').addEventListener('click', () => { sfx.playClick(); returnToMainMenu(); });
+    document.getElementById('btn-close-ingame-online').addEventListener('click', () => { sfx.playClick(); closeIngameOnlineModal(false); });
+    document.getElementById('btn-ingame-online-done').addEventListener('click', () => { sfx.playClick(); closeIngameOnlineModal(true); });
+    document.getElementById('ingame-mp-name').addEventListener('input', e => {
+      appSettings.playerName = (e.target.value || '社員').slice(0, 12);
+      const mainEl = document.getElementById('set-mp-name');
+      if (mainEl) mainEl.value = appSettings.playerName;
+      saveSettings();
+    });
+    document.getElementById('ingame-mp-color').addEventListener('change', e => {
+      appSettings.suitColor = e.target.value;
+      const mainEl = document.getElementById('set-mp-color');
+      if (mainEl) mainEl.value = appSettings.suitColor;
+      saveSettings();
+    });
+    document.getElementById('btn-close-settings').addEventListener('click', closeSettingsModal);
+    document.getElementById('btn-settings-done').addEventListener('click', closeSettingsModal);
+    document.getElementById('btn-back-to-title').addEventListener('click', returnToMainMenu);
+
+    document.querySelectorAll('.settings-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sfx.playClick();
+        const tab = btn.dataset.stab;
+        document.querySelectorAll('.settings-tab-btn').forEach(b => {
+          const active = b.dataset.stab === tab;
+          b.className = active
+            ? 'settings-tab-btn py-1.5 px-1 rounded bg-emerald-900/60 border border-emerald-400 text-emerald-200 font-bold text-[11px] mono'
+            : 'settings-tab-btn py-1.5 px-1 rounded bg-slate-900 border border-slate-700 text-slate-400 hover:text-emerald-200 font-bold text-[11px] mono';
+        });
+        document.querySelectorAll('.settings-panel').forEach(p => {
+          p.classList.toggle('hidden', p.id !== `settings-panel-${tab}`);
+        });
+      });
     });
 
     document.getElementById('set-sens').addEventListener('input', e => {
       appSettings.sensitivity = parseFloat(e.target.value);
       saveSettings();
     });
+    document.getElementById('set-touch-sens').addEventListener('input', e => {
+      appSettings.touchSensitivity = parseFloat(e.target.value);
+      saveSettings();
+    });
     document.getElementById('set-vol').addEventListener('input', e => {
       appSettings.volume = parseInt(e.target.value, 10);
+      saveSettings();
+    });
+    document.getElementById('set-sfx-vol').addEventListener('input', e => {
+      appSettings.sfxVolume = parseInt(e.target.value, 10);
+      saveSettings();
+    });
+    document.getElementById('set-vc-vol').addEventListener('input', e => {
+      appSettings.vcVolume = parseInt(e.target.value, 10);
       saveSettings();
     });
     document.getElementById('set-fov').addEventListener('input', e => {
@@ -7214,12 +7571,19 @@
     document.getElementById('btn-buy-medpod').addEventListener('click', () => buyUpgrade('medpod', '医療ポッド', 380));
     document.getElementById('btn-buy-radar').addEventListener('click', () => buyUpgrade('radar', '戦術モニター', 260));
 
-    document.getElementById('set-btn-touch').addEventListener('click', () => {
-      state.touchMode = !state.touchMode;
-      appSettings.lowPerf = state.touchMode;
+    document.getElementById('set-btn-mode-pc').addEventListener('click', () => {
+      sfx.playClick();
+      state.touchMode = false;
+      appSettings.lowPerf = false;
       saveSettings();
       updateTouchHUDStyle();
-      showToast(state.touchMode ? '📱 タッチ操作・軽量モードON（60FPS最適化）' : '📱 タッチ操作・軽量モードOFF（通常画質）');
+    });
+    document.getElementById('set-btn-mode-touch').addEventListener('click', () => {
+      sfx.playClick();
+      state.touchMode = true;
+      appSettings.lowPerf = true;
+      saveSettings();
+      updateTouchHUDStyle();
     });
 
     document.getElementById('set-btn-mute').addEventListener('click', () => {
@@ -7413,8 +7777,33 @@
       const beamCone = new THREE.Mesh(new THREE.ConeGeometry(0.9, 4.5, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }));
       beamCone.rotation.x = Math.PI / 2; beamCone.position.set(0, 1.35, -2.5);
       beamCone.visible = false;
-      g.add(torso, tank, legL, legR, armL, armR, head, visor, beamCone);
+      const ntCan = document.createElement('canvas');
+      ntCan.width = 256; ntCan.height = 64;
+      const ntCtx = ntCan.getContext('2d');
+      ntCtx.fillStyle = 'rgba(2, 6, 23, 0.78)';
+      ntCtx.fillRect(14, 12, 228, 40);
+      ntCtx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+      ntCtx.lineWidth = 3;
+      ntCtx.strokeRect(14, 12, 228, 40);
+      ntCtx.fillStyle = '#f8fafc';
+      ntCtx.font = 'bold 26px sans-serif';
+      ntCtx.textAlign = 'center';
+      ntCtx.textBaseline = 'middle';
+      ntCtx.fillText((name || '社員').slice(0, 12), 128, 33);
+      const nameTag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(ntCan), transparent: true, depthTest: false }));
+      nameTag.position.set(0, 2.28, 0);
+      nameTag.scale.set(1.35, 0.34, 1);
+      nameTag.visible = false;
+      const heldArmAnchor = new THREE.Group();
+      heldArmAnchor.position.set(0, -0.28, -0.14);
+      armR.add(heldArmAnchor);
+      const heldBodyAnchor = new THREE.Group();
+      g.add(torso, tank, legL, legR, armL, armR, head, visor, beamCone, nameTag, heldBodyAnchor);
       g.userData.beamCone = beamCone;
+      g.userData.nameTag = nameTag;
+      g.userData.heldArmAnchor = heldArmAnchor;
+      g.userData.heldBodyAnchor = heldBodyAnchor;
+      g.userData.lastHeldKey = '';
       g.userData.animParts = { torso, legL, legR, armL, armR, head, visor };
       applyLowPolyPass(g);
       return g;
@@ -7491,8 +7880,11 @@
         rp.x = msg.x; rp.y = msg.y; rp.z = msg.z; rp.rotY = msg.rotY; rp.dead = msg.dead;
         rp.flashlight = !!msg.flashlight; rp.walkieTalking = !!msg.walkieTalking;
         rp.paBroadcasting = !!msg.paBroadcasting; rp.emote = msg.emote || '';
+        rp.speaking = !!msg.speaking;
+        rp.heldItem = msg.heldItem || null;
         if (mpState.role === 'host') mpBroadcast(msg, senderId);
       } else if (msg.type === 'sync_full' && mpState.role === 'guest') {
+        state.isGuestSession = true;
         sfx.init();
         document.getElementById('title-screen').classList.add('hidden');
         document.getElementById('hud').classList.remove('hidden');
@@ -7537,14 +7929,15 @@
           showToast(`${MAPS[msg.mapId].name} に着陸しました！`);
         });
       } else if (msg.type === 'takeoff') {
-        if (mpState.role === 'host') mpBroadcast({ type: 'takeoff' }, senderId);
+        const quotaAdd = (typeof msg.quotaAdd === 'number' && msg.quotaAdd > 0) ? msg.quotaAdd : (100 + Math.floor(Math.random() * 201));
+        if (mpState.role === 'host') mpBroadcast({ type: 'takeoff', quotaAdd }, senderId);
         if (state.phase !== 'ship_landed' || state.inCutscene) return;
         revivePlayerForNewDay();
         playCutscene('takeoff', () => {
           placedRadios = [];
           if (state.day >= MAX_DAYS) {
             if (state.quota >= state.quotaTarget) {
-              state.cycle++; state.day = 1; state.quota = 0; state.quotaTarget = Math.round(state.quotaTarget * 1.5);
+              state.cycle++; state.day = 1; state.quota = 0; state.quotaTarget += quotaAdd;
               state.phase = 'ship_orbit'; revivePlayerForNewDay(); currentDungeon = null;
               buildShipInterior(false); updateHUD();
               showToast(`ノルマ達成！第${state.cycle}期開始！`, 'border-amber-400 text-amber-200');
@@ -7594,11 +7987,17 @@
         document.getElementById('death-modal').classList.add('hidden');
         playEjectionCutscene(() => showEndModal());
       } else if (msg.type === 'enemy_hit' && mpState.role === 'host') {
-        const en = enemies[msg.idx];
+        const en = enemies.find(e => e.cfgIdx === msg.idx) || enemies[msg.idx];
         if (en && en.hp > 0) {
           if (msg.dmg > 0) en.hp -= msg.dmg;
           if (msg.stun > 0) en.stunTimer = Math.max(en.stunTimer || 0, msg.stun);
-          if (en.hp <= 0) { en.ref.hp = 0; worldGroup.remove(en.mesh); }
+          if (en.hp <= 0) { en.hp = 0; en.ref.hp = 0; worldGroup.remove(en.mesh); }
+        } else if (currentDungeon && currentDungeon.enemyConfigs[msg.idx]) {
+          const ec = currentDungeon.enemyConfigs[msg.idx];
+          if (ec.hp > 0) {
+            if (msg.dmg > 0) ec.hp = Math.max(0, ec.hp - msg.dmg);
+            if (msg.stun > 0) ec._stunTimer = Math.max(ec._stunTimer || 0, msg.stun);
+          }
         }
       } else if (msg.type === 'radio_place') {
         if (mpState.role === 'host') mpBroadcast(msg, senderId);
@@ -7622,7 +8021,6 @@
           securityGates.forEach(sg => { worldGroup.remove(sg.mesh); colliders = colliders.filter(c => c !== sg.col); });
           securityGates = [];
           sfx.playSwitch();
-          showToast('仲間がセキュリティロックを解除した！', 'border-emerald-400 text-emerald-200');
         }
       } else if (msg.type === 'fuel_taken') {
         if (mpState.role === 'host') mpBroadcast(msg, senderId);
@@ -7634,7 +8032,6 @@
             scene.fog.density = 0.118;
             buildIndoorWorld();
           }
-          showToast('⚠️ 仲間が燃料電池を引き抜いた！施設全体が停電！', 'border-rose-500 text-rose-200');
         }
       } else if (msg.type === 'item_drop') {
         if (mpState.role === 'host') mpBroadcast(msg, senderId);
@@ -7665,7 +8062,6 @@
           gr.timer = 12.0;
           gr.particles.visible = true;
           sfx.playGasHiss();
-          showToast('☣️ 仲間がガス室を作動させた！', 'border-lime-400 text-lime-200');
         }
 
       } else if (msg.type === 'walkie_ptt') {
@@ -7701,7 +8097,8 @@
               if (en.mesh.parent !== worldGroup) worldGroup.add(en.mesh);
               en.mesh.visible = true;
               const movedDist = Math.hypot(ed.x - en.pos.x, ed.z - en.pos.z);
-              en._isMoving = movedDist > 0.015;
+              en._isMoving = (ed.moving !== undefined) ? !!ed.moving : (movedDist > 0.015);
+              en.stunTimer = ed.stun ? 0.2 : 0;
               en.pos.set(ed.x, ed.y, ed.z);
               en.mesh.rotation.y = ed.rotY || 0;
             }
@@ -7932,10 +8329,6 @@
         flash.style.opacity = '0';
         setTimeout(() => { flash.style.background = ''; }, 300);
       }, 350);
-      showToast(
-        mode === 'high' ? '🧪 有毒ガスを浴びた！声が【超高音】になった！' : '🧪 有毒ガスを浴びた！声が【超低音】になった！',
-        'border-lime-400 text-lime-200'
-      );
     }
 
     async function toggleVoiceChat() {
@@ -7980,6 +8373,7 @@
           }
           rawStream.getAudioTracks().forEach(t => { t.enabled = true; });
           vcState.rawStream = rawStream;
+          setupLocalVoiceAnalyser(rawStream);
           vcState.localStream = createPitchShiftedMicStream(rawStream) || rawStream;
           vcState.localStream.getAudioTracks().forEach(t => { t.enabled = true; });
           vcState.enabled = true;
@@ -8030,7 +8424,7 @@
       }
       const rightX = Math.cos(listenRotY);
       const rightZ = -Math.sin(listenRotY);
-      const mv = Math.max(0.15, (appSettings.volume ?? 80) / 100);
+      const mv = ((appSettings.volume ?? 80) / 100) * ((appSettings.vcVolume ?? 100) / 100);
       const localWalkie = !state.isDead && state.inventory.some(i => i.id === 'walkie' && (i.battery ?? 100) > 0);
       vcState.audioNodes.forEach((node, peerId) => {
         const rp = remotePlayers.get(peerId);
@@ -8207,6 +8601,7 @@
           mpState.connected = true;
           updateMPUI();
           closeSettingsModal();
+          if (typeof closeOnlineModal === 'function') closeOnlineModal();
           if (vcState.enabled && vcState.localStream && conn.peer) {
             callPeerForVC(conn.peer);
           }
@@ -8246,21 +8641,33 @@
           flashlight: state.flashlightOn,
           walkieTalking: !!(state.walkieOn && state.inventory.some(i => i.id === 'walkie')),
           paBroadcasting: !!state.paBroadcasting,
-          emote: state.emote || ''
+          emote: state.emote || '',
+          speaking: !!(vcState.enabled && vcState.localSpeaking),
+          heldItem: (() => {
+            const it = !state.isDead ? state.inventory[state.selectedSlot] : null;
+            return it ? { kind: it.kind, id: it.id, shape: it.shape || '', color: it.color || 0, twoHanded: !!it.twoHanded } : null;
+          })()
         });
       }
-      if (mpState.role === 'host' && state.phase === 'indoor') {
+      const anyGuestIndoor = mpState.role === 'host' && Array.from(remotePlayers.values()).some(rp => !rp.dead && rp.phase === 'indoor');
+      if (mpState.role === 'host' && currentDungeon && (state.phase === 'indoor' || anyGuestIndoor)) {
         mpState.enemySyncTimer += dt;
         if (mpState.enemySyncTimer >= 0.1) {
           mpState.enemySyncTimer = 0;
-          mpBroadcast({
-            type: 'enemies_sync',
-            list: enemies.map((en, i) => ({
-              idx: en.cfgIdx ?? i,
-              type: en.type, name: en.name, hp: en.hp, floor: en.ref.floor || 1,
-              x: en.pos.x, y: en.pos.y, z: en.pos.z, rotY: en.mesh.rotation.y
-            }))
-          });
+          const list = (state.phase === 'indoor' && enemies.length > 0)
+            ? enemies.map((en, i) => ({
+                idx: en.cfgIdx ?? i,
+                type: en.type, name: en.name, hp: en.hp, floor: en.ref.floor || 1,
+                x: en.pos.x, y: en.pos.y, z: en.pos.z, rotY: en.mesh.rotation.y,
+                moving: !!en._hostMoving, stun: en.stunTimer > 0
+              }))
+            : (currentDungeon.enemyConfigs || []).map((ec, i) => ({
+                idx: i,
+                type: ec.type, name: ec.name, hp: ec.hp, floor: ec.floor || 1,
+                x: ec.x, y: ec.y ?? 0, z: ec.z, rotY: ec.rotY || 0,
+                moving: !!ec._moving, stun: (ec._stunTimer || 0) > 0
+              }));
+          mpBroadcast({ type: 'enemies_sync', list });
         }
       }
       remotePlayers.forEach(rp => {
@@ -8273,11 +8680,40 @@
             worldGroup.add(rp.mesh);
           }
           rp.mesh.visible = true;
+          if (rp.mesh.userData.nameTag) {
+            rp.mesh.userData.nameTag.visible = (state.phase === 'ship_orbit' || state.phase === 'ship_landed' || state.isDead);
+          }
           const moveDist = Math.hypot(rp.x - rp.mesh.position.x, rp.z - rp.mesh.position.z);
           _mpLerpTarget.set(rp.x, rp.y, rp.z);
           rp.mesh.position.lerp(_mpLerpTarget, 0.35);
           rp.mesh.rotation.y = rp.rotY;
           if (rp.mesh.userData.beamCone) rp.mesh.userData.beamCone.visible = !!rp.flashlight;
+          const hKey = rp.heldItem ? `${rp.heldItem.kind}_${rp.heldItem.id}_${rp.heldItem.shape || ''}_${rp.heldItem.color || 0}_${rp.heldItem.twoHanded ? 1 : 0}` : 'none';
+          if (rp.mesh.userData.lastHeldKey !== hKey) {
+            rp.mesh.userData.lastHeldKey = hKey;
+            const armAnc = rp.mesh.userData.heldArmAnchor;
+            const bodyAnc = rp.mesh.userData.heldBodyAnchor;
+            while (armAnc.children.length > 0) armAnc.remove(armAnc.children[0]);
+            while (bodyAnc.children.length > 0) bodyAnc.remove(bodyAnc.children[0]);
+            if (rp.heldItem) {
+              const hm = createDroppedMesh(rp.heldItem);
+              if (rp.heldItem.shape === 'cardboard_plane') {
+                hm.scale.setScalar(1.35);
+                hm.position.set(0, 1.04, 0.02);
+                bodyAnc.add(hm);
+              } else if (rp.heldItem.twoHanded) {
+                hm.scale.setScalar(0.8);
+                hm.position.set(0, 1.0, -0.45);
+                bodyAnc.add(hm);
+              } else {
+                hm.scale.setScalar(0.82);
+                if (rp.heldItem.shape === 'iron_pipe' || rp.heldItem.id === 'shovel') {
+                  hm.rotation.x = Math.PI / 2;
+                }
+                armAnc.add(hm);
+              }
+            }
+          }
           const rap = rp.mesh.userData.animParts;
           if (rap) {
             const tNow = performance.now();
@@ -8324,8 +8760,10 @@
               rap.head.position.y = 1.62 + idleBob;
               rap.visor.position.y = 1.63 + idleBob;
             } else {
-              rap.armL.rotation.x = -swing * 0.7;
-              rap.armR.rotation.x = rp.flashlight ? -0.85 : swing * 0.7;
+              const holdTwo = !!(rp.heldItem && rp.heldItem.twoHanded && rp.heldItem.shape !== 'cardboard_plane');
+              const holdOne = !!(rp.heldItem && !rp.heldItem.twoHanded);
+              rap.armL.rotation.x = holdTwo ? -0.95 : -swing * 0.7;
+              rap.armR.rotation.x = holdTwo ? -0.95 : (rp.flashlight || holdOne ? -0.75 : swing * 0.7);
               rap.torso.position.y = 1.05 + idleBob;
               rap.head.position.y = 1.62 + idleBob;
               rap.visor.position.y = 1.63 + idleBob;
@@ -8368,6 +8806,115 @@
       joinRoom(document.getElementById('inp-mp-room-id').value);
     });
     document.getElementById('btn-vc-toggle').addEventListener('click', toggleVoiceChat);
+
+    // ===== 音声インジケーター & 死亡時クルー一覧 & ホスト不在時の敵同期 =====
+    let _localSpeakHold = 0;
+    let _lastRosterSig = '';
+    function setupLocalVoiceAnalyser(stream) {
+      try {
+        if (!sfx.ctx) sfx.init();
+        if (!sfx.ctx || !stream) return;
+        const srcNode = sfx.ctx.createMediaStreamSource(stream);
+        const analyser = sfx.ctx.createAnalyser();
+        analyser.fftSize = 256;
+        srcNode.connect(analyser);
+        vcState.localAnalyser = analyser;
+        vcState.localAnalyseBuf = new Uint8Array(analyser.frequencyBinCount);
+      } catch (e) {}
+    }
+
+    function updateSpeakingAndRosterUI() {
+      let speaking = false;
+      if (vcState.enabled && vcState.localAnalyser && vcState.localAnalyseBuf) {
+        vcState.localAnalyser.getByteTimeDomainData(vcState.localAnalyseBuf);
+        let peak = 0;
+        for (let i = 0; i < vcState.localAnalyseBuf.length; i++) {
+          const v = Math.abs(vcState.localAnalyseBuf[i] - 128) / 128;
+          if (v > peak) peak = v;
+        }
+        if (peak > 0.03) {
+          _localSpeakHold = performance.now() + 280;
+        }
+        speaking = performance.now() < _localSpeakHold;
+      }
+      vcState.localSpeaking = speaking;
+      const ind = document.getElementById('hud-speaking-indicator');
+      if (ind) ind.classList.toggle('hidden', !speaking);
+
+      const rosterBox = document.getElementById('death-roster-hud');
+      const rosterList = document.getElementById('death-roster-list');
+      if (rosterBox && rosterList) {
+        const showRoster = !!(state.isDead && !state.gameOver);
+        rosterBox.classList.toggle('hidden', !showRoster);
+        if (showRoster) {
+          const members = [
+            { name: appSettings.playerName || '社員', dead: !!state.isDead, speaking: !!(vcState.enabled && vcState.localSpeaking) }
+          ];
+          remotePlayers.forEach(rp => {
+            members.push({ name: rp.name || '仲間', dead: !!rp.dead, speaking: !!rp.speaking });
+          });
+          const sig = members.map(m => `${m.name}:${m.dead?1:0}:${m.speaking?1:0}`).join('|');
+          if (sig !== _lastRosterSig) {
+            _lastRosterSig = sig;
+            rosterList.innerHTML = members.map(m => {
+              const nameCls = m.dead ? 'text-rose-400' : 'text-white';
+              const micHtml = m.speaking
+                ? '<span class="text-emerald-400 animate-pulse">🎙️</span>'
+                : '<span class="text-slate-600">•</span>';
+              return `<div class="flex items-center justify-between gap-3"><span class="${nameCls} truncate max-w-[130px]">${m.name}</span>${micHtml}</div>`;
+            }).join('');
+          }
+        }
+      }
+    }
+
+    function simulateOffPhaseEnemiesHost(dt) {
+      if (!currentDungeon || !currentDungeon.enemyConfigs) return;
+      const indoorGuests = Array.from(remotePlayers.values()).filter(rp => !rp.dead && rp.phase === 'indoor');
+      if (indoorGuests.length === 0) return;
+      currentDungeon.enemyConfigs.forEach(ec => {
+        if (ec.hp <= 0) return;
+        if (ec._stunTimer > 0) {
+          ec._stunTimer = Math.max(0, ec._stunTimer - dt);
+          ec._moving = false;
+          return;
+        }
+        let target = null, bestD = Infinity;
+        indoorGuests.forEach(rp => {
+          const d = Math.hypot(rp.x - ec.x, (rp.y || 0) - (ec.y || 0), rp.z - ec.z);
+          if (d < bestD) { bestD = d; target = rp; }
+        });
+        if (!target) { ec._moving = false; return; }
+        const sameFloor = Math.abs((ec.y || 0) - (target.y || 0)) < 2.6;
+        const dx = target.x - ec.x, dz = target.z - ec.z;
+        const dist = Math.hypot(dx, dz);
+        let spd = 0;
+        if (sameFloor && dist < 18 && dist > 0.9) {
+          spd = ec.type === 'jester' && dist >= 7 ? ec.speed * 0.55 : ec.speed;
+        } else if (ec.type !== 'coilhead') {
+          spd = ec.speed * 0.34;
+        }
+        if (spd > 0) {
+          if (sameFloor && dist < 18 && dist > 0.9) {
+            ec.x += (dx / dist) * spd * dt;
+            ec.z += (dz / dist) * spd * dt;
+            ec.rotY = Math.atan2(dx, dz);
+          } else {
+            ec._patrolT = (ec._patrolT || 0) - dt;
+            if (ec._patrolT <= 0 || ec._patrolA === undefined) {
+              ec._patrolA = Math.random() * Math.PI * 2;
+              ec._patrolT = 2.5 + Math.random() * 2.0;
+            }
+            ec.x += Math.cos(ec._patrolA) * spd * dt;
+            ec.z += Math.sin(ec._patrolA) * spd * dt;
+            ec.rotY = Math.atan2(Math.cos(ec._patrolA), Math.sin(ec._patrolA));
+          }
+          ec._moving = true;
+        } else {
+          ec._moving = false;
+        }
+      });
+    }
 
     // ===== 館内放送マイク（VC全館放送） & エモート =====
     function setPABroadcasting(on) {
@@ -8419,6 +8966,29 @@
       state.emoteTimer = 3.5;
       document.getElementById('emote-bar').classList.add('hidden');
     }
+    document.getElementById('btn-menu-solo').addEventListener('click', () => {
+      sfx.init(); sfx.playClick();
+      renderSaveSlots();
+      document.getElementById('solo-save-modal').classList.remove('hidden');
+    });
+    document.getElementById('btn-close-solo-modal').addEventListener('click', () => {
+      sfx.playClick();
+      document.getElementById('solo-save-modal').classList.add('hidden');
+    });
+    function openOnlineModal() {
+      renderSaveSlots();
+      document.getElementById('online-modal').classList.remove('hidden');
+      if (document.pointerLockElement) document.exitPointerLock();
+    }
+    function closeOnlineModal() {
+      document.getElementById('online-modal').classList.add('hidden');
+    }
+    document.getElementById('btn-menu-online').addEventListener('click', () => {
+      sfx.init(); sfx.playClick();
+      openOnlineModal();
+    });
+    document.getElementById('btn-close-online').addEventListener('click', () => { sfx.playClick(); closeOnlineModal(); });
+    document.getElementById('btn-online-done').addEventListener('click', () => { sfx.playClick(); closeOnlineModal(); });
     document.getElementById('btn-emote-toggle').addEventListener('click', () => {
       document.getElementById('emote-bar').classList.toggle('hidden');
     });
