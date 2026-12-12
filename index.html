@@ -2958,7 +2958,19 @@
       return { group, flame1, flame2 };
     }
 
+    let activeCutsceneWatchdog = null;
+    function closeAllGameplayModalsForCutscene() {
+      try { if (state.pcOpen && typeof closePC === 'function') closePC(); } catch {}
+      try { if (state.monitorOpen) { state.monitorOpen = false; document.getElementById('monitor-modal')?.classList.add('hidden'); } } catch {}
+      try { if (state.onlineOpen && typeof closeIngameOnlineModal === 'function') closeIngameOnlineModal(false); } catch {}
+      try { if (state.settingsOpen && typeof closeSettingsModal === 'function') closeSettingsModal(); } catch {}
+      try { if (state.menuOpen && typeof closeIngameMenuModal === 'function') closeIngameMenuModal(false); } catch {}
+      try { if (state.resultOpen && typeof closeDayResultModal === 'function') closeDayResultModal(); } catch {}
+    }
+
     function playCutscene(mode, onComplete) {
+      if (activeCutsceneWatchdog) { clearTimeout(activeCutsceneWatchdog); activeCutsceneWatchdog = null; }
+      closeAllGameplayModalsForCutscene();
       state.inCutscene = true;
       if (document.pointerLockElement) document.exitPointerLock();
       const overlay = document.getElementById('cutscene-overlay');
@@ -3005,9 +3017,24 @@
       sfx.playThruster();
       const startTime = performance.now();
       const duration = 2600;
+      let finished = false;
+      const finishCutscene = () => {
+        if (finished) return;
+        finished = true;
+        if (activeCutsceneWatchdog) { clearTimeout(activeCutsceneWatchdog); activeCutsceneWatchdog = null; }
+        overlay.classList.add('hidden');
+        state.inCutscene = false;
+        try {
+          onComplete();
+        } catch (err) {
+          console.error('Cutscene completion error:', err);
+        }
+      };
+      activeCutsceneWatchdog = setTimeout(finishCutscene, duration + 700);
 
-      function cutsceneTick(now) {
-        const t = Math.min(1, (now - startTime) / duration);
+      function cutsceneTick() {
+        if (finished) return;
+        const t = Math.min(1, Math.max(0, (performance.now() - startTime) / duration));
         const ease = mode === 'land' ? 1 - Math.pow(1 - t, 3) : Math.pow(t, 2.4);
 
         const yPos = mode === 'land' ? THREE.MathUtils.lerp(36, 2.2, ease) : THREE.MathUtils.lerp(2.2, 42, ease);
@@ -3018,14 +3045,12 @@
         const shake = (1 - t * 0.5) * 0.14;
         cutsceneCam.position.set(16 + (Math.random() - 0.5) * shake, 7 + yPos * 0.18 + (Math.random() - 0.5) * shake, 18);
         cutsceneCam.lookAt(0, yPos, 0);
-        renderer.render(scene, cutsceneCam);
+        try { renderer.render(scene, cutsceneCam); } catch {}
 
         if (t < 1) {
           requestAnimationFrame(cutsceneTick);
         } else {
-          overlay.classList.add('hidden');
-          state.inCutscene = false;
-          onComplete();
+          finishCutscene();
         }
       }
       requestAnimationFrame(cutsceneTick);
@@ -3636,7 +3661,8 @@
       const queue1 = [{ gx: 0, gz: -1 }];
       const countFloor = fl => Array.from(rooms.values()).filter(r => r.floor === fl).length;
 
-      while (countFloor(1) < 34 && queue1.length > 0) {
+      let guard1 = 0;
+      while (countFloor(1) < 34 && queue1.length > 0 && guard1++ < 320) {
         const cur = queue1.shift();
         const curRoom = rooms.get(`${cur.gx},${cur.gz},1`);
         const shuffled = [...dirs].sort(() => rng() - 0.5);
@@ -5327,6 +5353,7 @@
     function toggleShipFlight() {
       sfx.playSwitch();
       if (state.phase === 'ship_orbit') {
+        if (state.inCutscene) return;
         if (mpState.connected && mpState.role === 'guest') {
           showToast('着陸はホストのみ操作できます', 'border-amber-400 text-amber-200');
           return;
@@ -6013,7 +6040,8 @@
         let hitCount = 0;
         enemies.forEach((en, idx) => {
           const toEn = en.pos.clone().sub(playerRig.position); toEn.y = 0;
-          if (toEn.length() < 6.0 && forward.dot(toEn.normalize()) > 0.3) {
+          const d = toEn.length();
+          if (d < 6.0 && (d < 0.8 || forward.dot(toEn.divideScalar(d)) > 0.3)) {
             if (mpState.connected && mpState.role === 'guest') {
               mpSend({ type: 'enemy_hit', idx: en.cfgIdx ?? idx, dmg: debugState.oneHitKill ? 999 : 0, stun: 5.0 });
             } else if (debugState.oneHitKill) {
@@ -6073,7 +6101,7 @@
           const toEn = en.pos.clone().sub(playerRig.position); toEn.y = 0;
           const dist = toEn.length();
           const reach = isPipe ? 3.1 : 2.8;
-          if (dist < reach && forward.dot(toEn.normalize()) > 0.35) {
+          if (dist < reach && (dist < 0.8 || forward.dot(toEn.divideScalar(dist)) > 0.35)) {
             const dmg = debugState.oneHitKill ? 999 : 1;
             sfx.playHit();
             if (mpState.connected && mpState.role === 'guest') {
@@ -8485,6 +8513,7 @@
         updateHUD();
         showToast('ホストの宇宙船に合流しました！', 'border-sky-400 text-sky-200');
       } else if (msg.type === 'land' && mpState.role === 'guest') {
+        if (state.inCutscene || state.phase === 'ship_landed') return;
         state.cycle = msg.cycle; state.day = msg.day;
         state.money = msg.money; state.quota = msg.quota; state.quotaTarget = msg.quotaTarget;
         state.selectedMap = msg.mapId;
@@ -8660,8 +8689,10 @@
           callPeerForVC(msg.id);
         }
       } else if (msg.type === 'room_full' && mpState.role === 'guest') {
+        const maxP = msg.maxPlayers || MAX_PLAYERS;
         disconnectMP();
-        alert(`ルームが満員です（最大${msg.maxPlayers || MAX_PLAYERS}人まで）`);
+        const peersEl = document.getElementById('mp-peers-list');
+        if (peersEl) peersEl.textContent = `⚠️ ルームが満員です（最大${maxP}人まで）`;
       } else if (msg.type === 'enemies_sync' && mpState.role === 'guest') {
         if (state.phase !== 'indoor' || !Array.isArray(msg.list)) return;
         msg.list.forEach((ed, idx) => {
