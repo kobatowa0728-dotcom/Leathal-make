@@ -922,6 +922,32 @@
   </div>
 
   <!-- ゲームオーバーモーダル -->
+  <!-- ノルマ達成演出オーバーレイ -->
+  <div id="quota-cleared-overlay" class="hidden fixed inset-0 z-[58] pointer-events-none flex items-center justify-center p-4 bg-emerald-950/30 backdrop-blur-[2px] transition-opacity duration-300">
+    <div class="max-w-lg w-full bg-slate-950/95 border-2 border-amber-400 rounded-2xl p-6 sm:p-8 text-center shadow-[0_0_60px_rgba(251,191,36,0.35)]">
+      <div class="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-bold tracking-widest mb-3">
+        COMPANY QUOTA CLEARED
+      </div>
+      <h2 id="quota-cleared-title" class="text-3xl sm:text-4xl font-black text-amber-300 mb-2 tracking-tight">ノルマ達成！</h2>
+      <p id="quota-cleared-sub" class="text-sm text-emerald-200 font-bold">目標金額を達成しました！余剰分は所持金に加算されます</p>
+    </div>
+  </div>
+
+  <!-- 1日クリア リザルトモーダル -->
+  <div id="day-result-modal" class="hidden fixed inset-0 z-[54] bg-black/88 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="max-w-lg w-full bg-slate-950 border-2 border-emerald-700/80 rounded-2xl p-5 sm:p-7 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <span class="px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/70 text-emerald-300 text-[11px] font-bold tracking-widest">DAILY REPORT</span>
+        <span id="day-result-meta" class="mono text-xs text-slate-400">第1期 / 1日目終了</span>
+      </div>
+      <h2 class="text-xl sm:text-2xl font-black text-white mb-4">本日の業務リザルト</h2>
+      <div id="day-result-list" class="space-y-2.5 mb-5 max-h-[52vh] overflow-y-auto pr-1"></div>
+      <button id="btn-day-result-next" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-bold text-sm tracking-wide transition">
+        次へ進む
+      </button>
+    </div>
+  </div>
+
   <div id="end-modal" class="hidden fixed inset-0 z-50 bg-black/92 backdrop-blur-md flex items-center justify-center p-4">
     <div class="max-w-md w-full bg-slate-950 border-2 border-rose-800/80 rounded-2xl p-6 sm:p-8 text-center shadow-2xl">
       <div id="end-badge" class="inline-block px-3 py-1 rounded-full bg-rose-950 border border-rose-500 text-rose-300 text-xs font-bold tracking-widest mb-3">
@@ -1059,6 +1085,12 @@
       playCash() {
         this.playTone(880, 0.09, 'triangle', 0.16);
         setTimeout(() => this.playTone(1320, 0.18, 'triangle', 0.18), 80);
+      }
+      playQuotaCleared() {
+        this.playTone(523.25, 0.14, 'triangle', 0.18);
+        setTimeout(() => this.playTone(659.25, 0.14, 'triangle', 0.18), 100);
+        setTimeout(() => this.playTone(783.99, 0.16, 'triangle', 0.2), 200);
+        setTimeout(() => this.playTone(1046.5, 0.38, 'triangle', 0.22), 310);
       }
       playSwing() { this.playNoise(0.16, 450, 0.18); }
       playHit() {
@@ -1426,6 +1458,9 @@
       selectedSlot: 0,
       shipLevel: 1,
       vitalsActive: false,
+      quotaCelebratedCycle: false,
+      resultOpen: false,
+      dayStats: { scrapsCollected: 0, scrapValueCollected: 0, damageTaken: 0, distanceMoved: 0, sprintTime: 0, stunHits: 0, jumpsCount: 0 },
       flashlightOn: false,
       penlightOn: false,
       radioOn: false,
@@ -2739,6 +2774,10 @@
     }
 
     function dropActiveItemPhysics() {
+      if (state.resultOpen) {
+        if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') closeDayResultModal();
+        return;
+      }
       if (state.pcOpen || state.monitorOpen || (state.settingsOpen || state.menuOpen || state.onlineOpen) || state.debugOpen || state.gameOver || state.inCutscene) return;
       const item = state.inventory[state.selectedSlot];
       const radioPlaceBtn = document.getElementById('touch-btn-drop');
@@ -2819,7 +2858,11 @@
           state.selectedSlot = state.inventory.length - 1;
         }
         if (mpState.connected) mpSend({ type: 'item_pickup', id: rec.id });
-        sfx.playPickup();
+        if (!fromNet && state.dayStats) {
+        state.dayStats.scrapsCollected = (state.dayStats.scrapsCollected || 0) + 1;
+        state.dayStats.scrapValueCollected = (state.dayStats.scrapValueCollected || 0) + (sc.data.price || 0);
+      }
+      sfx.playPickup();
         updateHUD();
       }
     }
@@ -5299,6 +5342,7 @@
         if (mpState.connected) {
           mpSend({ type: 'takeoff', quotaAdd });
         }
+        const daySnapshot = captureDayResultSnapshot(`第${state.cycle}期 / ${state.day}日目終了`);
         revivePlayerForNewDay();
         playCutscene('takeoff', () => {
           revivePlayerForNewDay();
@@ -5309,16 +5353,21 @@
 
           if (state.day >= MAX_DAYS) {
             if (state.quota >= state.quotaTarget) {
+              const clearedCycle = state.cycle;
               state.cycle++;
               state.day = 1;
               state.quota = 0;
               state.quotaTarget += quotaAdd;
+              state.quotaCelebratedCycle = false;
               state.phase = 'ship_orbit';
               revivePlayerForNewDay();
               currentDungeon = null;
               buildShipInterior(false);
               updateHUD();
-              saveCurrentSlot(); showToast(`ノルマ達成！第${state.cycle}期開始・新ノルマ ${state.quotaTarget}￥（+${quotaAdd}￥）！`, 'border-amber-400 text-amber-200');
+              saveCurrentSlot();
+              showDayResultModal(daySnapshot, () => {
+                showQuotaClearedEffect(`第${clearedCycle}期 ノルマ達成！`, `第${state.cycle}期開始・新ノルマ ${state.quotaTarget}￥`);
+              });
             } else {
               playEjectionCutscene(() => showEndModal());
             }
@@ -5330,7 +5379,8 @@
           currentDungeon = null;
           buildShipInterior(false);
           updateHUD();
-          saveCurrentSlot(); showToast(`宇宙空間へ帰還しました。${state.day}日目が開始します！`, 'border-amber-400 text-amber-200');
+          saveCurrentSlot();
+          showDayResultModal(daySnapshot);
         });
       }
     }
@@ -5591,6 +5641,7 @@
         });
         state.shipLevel = saved.shipLevel ? Math.max(1, Math.min(5, saved.shipLevel)) : (saved.upgrades?.radar ? 3 : (saved.upgrades?.medpod ? 2 : 1));
         state.vitalsActive = false;
+        state.quotaCelebratedCycle = state.quota >= state.quotaTarget;
       } else {
         state.cycle = 1;
         state.day = 1;
@@ -5603,6 +5654,7 @@
         state.inventory = [];
         state.shipLevel = 1;
         state.vitalsActive = false;
+        state.quotaCelebratedCycle = false;
       }
       state.phase = 'ship_orbit';
       state.stamina = 100;
@@ -5869,6 +5921,10 @@
       state.money += (nextSurplus - prevSurplus);
       if (mpState.connected) mpSend({ type: 'economy_update', money: state.money, quota: state.quota, quotaTarget: state.quotaTarget, shipLevel: state.shipLevel, vitalsActive: state.vitalsActive });
       sfx.playCash();
+      if (state.quota >= state.quotaTarget && !state.quotaCelebratedCycle) {
+        state.quotaCelebratedCycle = true;
+        showQuotaClearedEffect('ノルマ達成！', `目標 ${state.quotaTarget}￥ を達成しました！余剰分は所持金に加算されます`);
+      }
       renderPC();
       updateHUD();
     }
@@ -5941,7 +5997,7 @@
               en.hp = 0; en.ref.hp = 0;
               worldGroup.remove(en.mesh);
             } else {
-              en.stunTimer = 5.0;
+              en.stunTimer = 5.0; if (state.dayStats) state.dayStats.stunHits = (state.dayStats.stunHits || 0) + 1;
             }
             hitCount++;
           }
@@ -5966,7 +6022,7 @@
               en.hp = 0; en.ref.hp = 0;
               worldGroup.remove(en.mesh);
             } else {
-              en.stunTimer = 6.0;
+              en.stunTimer = 6.0; if (state.dayStats) state.dayStats.stunHits = (state.dayStats.stunHits || 0) + 1;
               en.hp = Math.max(1, en.hp - 1);
             }
             stunned++;
@@ -6002,7 +6058,7 @@
             } else {
               en.hp -= dmg;
               en.ref.hp = en.hp;
-              en.stunTimer = 1.2;
+              en.stunTimer = 1.2; if (state.dayStats) state.dayStats.stunHits = (state.dayStats.stunHits || 0) + 1;
               en.pos.addScaledVector(forward, 1.4);
               if (en.hp <= 0) {
                 worldGroup.remove(en.mesh);
@@ -6241,6 +6297,118 @@
       updateHeldModels();
     }
 
+    let quotaOverlayTimer = null;
+    function showQuotaClearedEffect(titleText = 'ノルマ達成！', subText = '目標金額を達成しました！余剰分は所持金に加算されます') {
+      const ov = document.getElementById('quota-cleared-overlay');
+      const tEl = document.getElementById('quota-cleared-title');
+      const sEl = document.getElementById('quota-cleared-sub');
+      if (!ov) return;
+      if (tEl) tEl.textContent = titleText;
+      if (sEl) sEl.textContent = subText;
+      ov.classList.remove('hidden');
+      ov.style.opacity = '1';
+      sfx.playQuotaCleared();
+      if (quotaOverlayTimer) clearTimeout(quotaOverlayTimer);
+      quotaOverlayTimer = setTimeout(() => {
+        ov.style.opacity = '0';
+        setTimeout(() => { ov.classList.add('hidden'); ov.style.opacity = '1'; }, 300);
+      }, 2800);
+    }
+
+    function captureDayResultSnapshot(metaLabel = '') {
+      const ds = state.dayStats || {};
+      const entries = [{
+        name: appSettings.playerName || '社員',
+        dead: !!state.isDead,
+        scraps: ds.scrapsCollected || 0,
+        scrapVal: ds.scrapValueCollected || 0,
+        damage: ds.damageTaken || 0,
+        dist: ds.distanceMoved || 0,
+        sprint: ds.sprintTime || 0,
+        stuns: ds.stunHits || 0,
+        jumps: ds.jumpsCount || 0,
+        color: appSettings.suitColor || '#ea580c'
+      }];
+      for (const rp of remotePlayers.values()) {
+        entries.push({
+          name: rp.name || '社員',
+          dead: !!rp.dead,
+          scraps: rp.scrapsCollected || 0,
+          scrapVal: rp.scrapValueCollected || 0,
+          damage: rp.damageTaken || 0,
+          dist: rp.distanceMoved || 0,
+          sprint: rp.sprintTime || 0,
+          stuns: rp.stunHits || 0,
+          jumps: rp.jumpsCount || 0,
+          color: rp.color || '#38bdf8'
+        });
+      }
+      const alive = entries.filter(e => !e.dead);
+      const maxScrapVal = alive.length ? Math.max(...alive.map(e => e.scrapVal)) : 0;
+      const maxDamage = alive.length ? Math.max(...alive.map(e => e.damage)) : 0;
+      const maxDist = alive.length ? Math.max(...alive.map(e => e.dist)) : 0;
+      const maxStuns = alive.length ? Math.max(...alive.map(e => e.stuns)) : 0;
+      const rows = entries.map(e => {
+        if (e.dead) {
+          return { name: e.name, dead: true, statusText: '死亡', color: e.color };
+        }
+        let bestAward = '';
+        if (maxScrapVal > 0 && e.scrapVal === maxScrapVal) bestAward = '最高額回収';
+        else if (maxStuns > 0 && e.stuns === maxStuns) bestAward = '勇敢な防衛者';
+        else if (e.damage === 0 && e.dist > 15) bestAward = '無傷生還';
+        else if (maxDamage > 0 && e.damage === maxDamage) bestAward = '被ダメージ最多';
+        else if (maxDist > 30 && e.dist === maxDist) bestAward = '長距離走者';
+        const statusText = bestAward ? `生存、${bestAward}` : '生存';
+        return { name: e.name, dead: false, statusText, color: e.color };
+      });
+      return {
+        metaLabel: metaLabel || `第${state.cycle}期 / ${state.day}日目終了`,
+        rows
+      };
+    }
+
+    let dayResultCloseCallback = null;
+    function showDayResultModal(snapshot, onClose = null) {
+      const modal = document.getElementById('day-result-modal');
+      const list = document.getElementById('day-result-list');
+      const meta = document.getElementById('day-result-meta');
+      if (!modal || !list) { if (onClose) onClose(); return; }
+      if (document.pointerLockElement) document.exitPointerLock();
+      state.resultOpen = true;
+      dayResultCloseCallback = onClose;
+      if (meta) meta.textContent = snapshot.metaLabel || '';
+      list.innerHTML = '';
+      snapshot.rows.forEach(r => {
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between gap-3 px-4 py-3 rounded-xl border ${r.dead ? 'bg-rose-950/35 border-rose-800/70' : 'bg-slate-900/90 border-slate-700/80'}`;
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-2.5 min-w-0';
+        const dot = document.createElement('span');
+        dot.className = 'w-2.5 h-2.5 rounded-full shrink-0';
+        dot.style.backgroundColor = r.color || '#ea580c';
+        const txt = document.createElement('div');
+        txt.className = `text-sm font-bold truncate ${r.dead ? 'text-rose-200' : 'text-white'}`;
+        txt.textContent = `${r.name}「${r.statusText}」`;
+        left.appendChild(dot);
+        left.appendChild(txt);
+        row.appendChild(left);
+        list.appendChild(row);
+      });
+      modal.classList.remove('hidden');
+    }
+
+    function closeDayResultModal() {
+      const modal = document.getElementById('day-result-modal');
+      if (modal) modal.classList.add('hidden');
+      state.resultOpen = false;
+      const cb = dayResultCloseCallback;
+      dayResultCloseCallback = null;
+      if (cb) cb();
+      if (!state.touchMode && !state.gameOver && !state.pcOpen && !state.monitorOpen && !state.settingsOpen && !state.menuOpen && !state.onlineOpen) {
+        safeRequestPointerLock();
+      }
+    }
+
     let autoSpectateTimer = null;
 
     function revivePlayerForNewDay() {
@@ -6251,6 +6419,7 @@
       state.spectateTargetId = null;
       state.hp = 100;
       state.stamina = 100;
+      state.dayStats = { scrapsCollected: 0, scrapValueCollected: 0, damageTaken: 0, distanceMoved: 0, sprintTime: 0, stunHits: 0, jumpsCount: 0 };
       state.hitInvuln = 0;
       camera.position.set(0, 0, 0);
       handGroup.visible = true;
@@ -6317,6 +6486,7 @@
     let sprintExhausted = false;
 
     function doJump() {
+      if (state.grounded && !state.isDead && state.dayStats) state.dayStats.jumpsCount = (state.dayStats.jumpsCount || 0) + 1;
       if (state.grounded && !state.pcOpen && !state.gameOver && !state.inCutscene) {
         const hasBoots = state.inventory.some(i => i.id === 'boots');
         state.velY = hasBoots ? 7.6 : 6.0;
@@ -6916,7 +7086,9 @@
               if (score < bestPickDist) {
                 bestPickDist = score;
                 activePickupTarget = {
-                  label: `${dr.itemData.name}`,
+                  label: (dr.itemData.kind === 'scrap' && typeof dr.itemData.price === 'number')
+                    ? `${dr.itemData.name} ${dr.itemData.price}￥`
+                    : `${dr.itemData.name}`,
                   onInteract: () => pickupDroppedItem(dr)
                 };
               }
@@ -6997,6 +7169,7 @@
       if (!bypassInvuln && state.hitInvuln > 0) return;
       state.hitInvuln = 1.4;
       state.hp = Math.max(0, state.hp - amount);
+      if (state.dayStats) state.dayStats.damageTaken = (state.dayStats.damageTaken || 0) + Math.round(amount);
       sfx.playHurt();
       const flash = document.getElementById('damage-flash');
       flash.style.opacity = '1';
@@ -7175,7 +7348,7 @@
         pitchObj.rotation.x = -0.04 + Math.cos(now * 0.00028) * 0.05;
       }
 
-      if (!state.pcOpen && !state.monitorOpen && !(state.settingsOpen || state.menuOpen || state.onlineOpen) && !state.debugOpen && titleHidden) {
+      if (!state.pcOpen && !state.monitorOpen && !(state.settingsOpen || state.menuOpen || state.onlineOpen) && !state.debugOpen && !state.resultOpen && titleHidden) {
         let moveX = 0, moveZ = 0;
         if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
         if (keys['KeyS'] || keys['ArrowDown']) moveZ += 1;
@@ -7207,6 +7380,10 @@
           playerRig.position.x += _tmpMoveDir.x * speed * dt;
           playerRig.position.z += _tmpMoveDir.z * speed * dt;
           resolveCollision(playerRig.position, 0.42);
+          if (state.dayStats) {
+            state.dayStats.distanceMoved = (state.dayStats.distanceMoved || 0) + speed * dt;
+            if (wantsSprint) state.dayStats.sprintTime = (state.dayStats.sprintTime || 0) + dt;
+          }
 
           if (state.grounded) {
             stepTimer -= dt * (wantsSprint ? 1.55 : 1.0);
@@ -7963,6 +8140,7 @@
     document.getElementById('btn-buy-stungun').addEventListener('click', () => buyItem('stungun', 'スタンガン', 430, '⚡', false));
     document.getElementById('btn-sell-all').addEventListener('click', sellAllScraps);
 
+    document.getElementById('btn-day-result-next').addEventListener('click', closeDayResultModal);
     document.getElementById('btn-restart').addEventListener('click', () => {
       state.cycle = 1;
       state.day = 1;
@@ -8208,6 +8386,13 @@
         rp.paBroadcasting = !!msg.paBroadcasting; rp.emote = msg.emote || '';
         rp.speaking = !!msg.speaking;
         rp.heldItem = msg.heldItem || null;
+        rp.scrapsCollected = msg.scrapsCollected || 0;
+        rp.scrapValueCollected = msg.scrapValueCollected || 0;
+        rp.damageTaken = msg.damageTaken || 0;
+        rp.distanceMoved = msg.distanceMoved || 0;
+        rp.sprintTime = msg.sprintTime || 0;
+        rp.stunHits = msg.stunHits || 0;
+        rp.jumpsCount = msg.jumpsCount || 0;
         if (state.vitalsActive) { updateVitalsUI(); updateShipMonitorDisplays(); }
         if (mpState.role === 'host') mpBroadcast(msg, senderId);
       } else if (msg.type === 'sync_full' && mpState.role === 'guest') {
@@ -8267,16 +8452,21 @@
         const quotaAdd = (typeof msg.quotaAdd === 'number' && msg.quotaAdd > 0) ? msg.quotaAdd : (100 + Math.floor(Math.random() * 201));
         if (mpState.role === 'host') mpBroadcast({ type: 'takeoff', quotaAdd }, senderId);
         if (state.phase !== 'ship_landed' || state.inCutscene) return;
+        const daySnapshot = captureDayResultSnapshot(`第${state.cycle}期 / ${state.day}日目終了`);
         revivePlayerForNewDay();
         playCutscene('takeoff', () => {
           revivePlayerForNewDay();
           placedRadios = [];
           if (state.day >= MAX_DAYS) {
             if (state.quota >= state.quotaTarget) {
+              const clearedCycle = state.cycle;
               state.cycle++; state.day = 1; state.quota = 0; state.quotaTarget += quotaAdd;
+              state.quotaCelebratedCycle = false;
               state.phase = 'ship_orbit'; revivePlayerForNewDay(); currentDungeon = null;
               buildShipInterior(false); updateHUD();
-              showToast(`ノルマ達成！第${state.cycle}期開始！`, 'border-amber-400 text-amber-200');
+              showDayResultModal(daySnapshot, () => {
+                showQuotaClearedEffect(`第${clearedCycle}期 ノルマ達成！`, `第${state.cycle}期開始・新ノルマ ${state.quotaTarget}￥`);
+              });
             } else {
               playEjectionCutscene(() => showEndModal());
             }
@@ -8284,7 +8474,7 @@
           }
           state.day++; state.phase = 'ship_orbit'; revivePlayerForNewDay(); currentDungeon = null;
           buildShipInterior(false); updateHUD();
-          showToast(`宇宙空間へ帰還！${state.day}日目開始`);
+          showDayResultModal(daySnapshot);
         });
       } else if (msg.type === 'scrap_collect') {
         if (mpState.role === 'host') mpBroadcast(msg, senderId);
@@ -8308,6 +8498,12 @@
           const px = playerRig.position.x, pz = playerRig.position.z, py = playerRig.rotation.y;
           buildShipInterior(state.phase === 'ship_landed');
           playerRig.position.set(px, 0, pz); playerRig.rotation.y = py;
+        }
+        if (state.quota >= state.quotaTarget && !state.quotaCelebratedCycle) {
+          state.quotaCelebratedCycle = true;
+          showQuotaClearedEffect('ノルマ達成！', `目標 ${state.quotaTarget}￥ を達成しました！余剰分は所持金に加算されます`);
+        } else if (state.quota < state.quotaTarget) {
+          state.quotaCelebratedCycle = false;
         }
         if (state.pcOpen) renderPC();
         updateHUD();
@@ -8981,6 +9177,13 @@
           paBroadcasting: !!state.paBroadcasting,
           emote: state.emote || '',
           speaking: !!(vcState.enabled && vcState.localSpeaking),
+          scrapsCollected: state.dayStats ? (state.dayStats.scrapsCollected || 0) : 0,
+          scrapValueCollected: state.dayStats ? (state.dayStats.scrapValueCollected || 0) : 0,
+          damageTaken: state.dayStats ? (state.dayStats.damageTaken || 0) : 0,
+          distanceMoved: state.dayStats ? Math.round(state.dayStats.distanceMoved || 0) : 0,
+          sprintTime: state.dayStats ? Math.round(state.dayStats.sprintTime || 0) : 0,
+          stunHits: state.dayStats ? (state.dayStats.stunHits || 0) : 0,
+          jumpsCount: state.dayStats ? (state.dayStats.jumpsCount || 0) : 0,
           heldItem: (() => {
             const it = !state.isDead ? state.inventory[state.selectedSlot] : null;
             return it ? { kind: it.kind, id: it.id, shape: it.shape || '', color: it.color || 0, twoHanded: !!it.twoHanded } : null;
