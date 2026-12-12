@@ -293,24 +293,25 @@
 
   <!-- モバイル・タッチコントロール -->
   <div id="touch-controls" class="hidden fixed inset-0 pointer-events-none z-15">
-    <!-- 左仮想スティック（外周まで倒すと自動ダッシュ） -->
-    <div id="touch-move-zone" class="pointer-events-auto fixed bottom-4 left-3 sm:bottom-5 sm:left-5 w-32 h-32 rounded-full bg-slate-900/45 border-2 border-emerald-400/35 backdrop-blur-sm flex items-center justify-center touch-none shadow-xl">
-      <div class="w-20 h-20 rounded-full border border-emerald-400/20 pointer-events-none"></div>
-      <div id="touch-move-knob" class="absolute w-12 h-12 rounded-full bg-emerald-400/65 border-2 border-emerald-200 shadow-lg pointer-events-none"></div>
+    <!-- 左仮想スティック上側の自動ダッシュゾーン（歩く範囲から少し上） -->
+    <div id="touch-sprint-pad" class="pointer-events-none fixed bottom-[174px] left-10 sm:bottom-[182px] sm:left-12 w-24 h-9 rounded-full bg-slate-900/55 border border-sky-400/45 backdrop-blur-sm flex items-center justify-center text-[11px] font-bold text-sky-200/90 shadow-lg transition-all">ダッシュ</div>
+    <!-- 左仮想スティック（歩く範囲） -->
+    <div id="touch-move-zone" class="pointer-events-auto fixed bottom-4 left-4 sm:bottom-5 sm:left-6 w-36 h-36 rounded-full bg-slate-900/45 border-2 border-emerald-400/35 backdrop-blur-sm flex items-center justify-center touch-none shadow-xl">
+      <div class="w-24 h-24 rounded-full border border-emerald-400/20 pointer-events-none"></div>
+      <div id="touch-move-knob" class="absolute w-14 h-14 rounded-full bg-emerald-400/65 border-2 border-emerald-200 shadow-lg pointer-events-none"></div>
     </div>
     <!-- 右視点操作エリア（マルチタッチ独立） -->
     <div id="touch-look-zone" class="pointer-events-auto fixed right-0 top-16 bottom-2 w-1/2 touch-none"></div>
     <!-- 右下アクションパッド -->
-    <div class="pointer-events-auto fixed bottom-2 right-2 sm:bottom-3 sm:right-3 flex flex-col gap-2 items-end">
-      <div class="flex gap-1.5">
-        <button id="touch-btn-drop-item" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-rose-900/75 active:scale-95 border border-rose-400/80 text-white text-[11px] font-bold shadow-lg touch-manipulation">捨てる</button>
-        <button id="touch-btn-drop" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-purple-900/75 active:scale-95 border border-purple-400/80 text-white text-[11px] font-bold shadow-lg touch-manipulation">ラジオ設置</button>
-        <button id="touch-btn-sprint" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-sky-900/75 active:scale-95 border border-sky-400/80 text-sky-100 text-[11px] font-bold shadow-lg touch-manipulation">ダッシュ: OFF</button>
+    <div class="pointer-events-auto fixed bottom-3 right-3 sm:bottom-4 sm:right-5 flex flex-col gap-2.5 items-end">
+      <div class="flex gap-2">
+        <button id="touch-btn-drop" class="hidden min-h-[38px] px-3 py-1.5 rounded-xl bg-purple-900/80 active:scale-95 border border-purple-400/80 text-white text-xs font-bold shadow-lg touch-manipulation">ラジオ設置</button>
+        <button id="touch-btn-drop-item" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-rose-900/75 active:scale-95 border border-rose-400/80 text-white text-xs font-bold shadow-lg touch-manipulation">捨てる</button>
       </div>
-      <div class="flex gap-2 items-center">
-        <button id="touch-btn-jump" class="w-13 h-13 min-w-[52px] min-h-[52px] rounded-full bg-slate-800/80 active:scale-95 border-2 border-slate-400/80 text-white text-xs font-bold shadow-lg touch-manipulation">跳躍</button>
-        <button id="touch-btn-use" class="w-15 h-15 min-w-[60px] min-h-[60px] rounded-full bg-amber-700/85 active:scale-95 border-2 border-amber-300 text-white text-xs font-bold shadow-lg touch-manipulation">使用</button>
-        <button id="touch-btn-interact" class="w-15 h-15 min-w-[60px] min-h-[60px] rounded-full bg-emerald-700/90 active:scale-95 border-2 border-emerald-300 text-white text-xs font-bold shadow-lg touch-manipulation">調べる</button>
+      <div class="flex gap-2.5 items-center">
+        <button id="touch-btn-jump" class="w-14 h-14 min-w-[56px] min-h-[56px] rounded-full bg-slate-800/80 active:scale-95 border-2 border-slate-400/80 text-white text-xs font-bold shadow-lg touch-manipulation">跳躍</button>
+        <button id="touch-btn-use" class="w-16 h-16 min-w-[64px] min-h-[64px] rounded-full bg-amber-700/85 active:scale-95 border-2 border-amber-300 text-white text-xs font-bold shadow-lg touch-manipulation">使用</button>
+        <button id="touch-btn-interact" class="w-16 h-16 min-w-[64px] min-h-[64px] rounded-full bg-emerald-700/90 active:scale-95 border-2 border-emerald-300 text-white text-xs font-bold shadow-lg touch-manipulation transition-transform">調べる</button>
       </div>
     </div>
   </div>
@@ -2740,6 +2741,8 @@
     function dropActiveItemPhysics() {
       if (state.pcOpen || state.monitorOpen || (state.settingsOpen || state.menuOpen || state.onlineOpen) || state.debugOpen || state.gameOver || state.inCutscene) return;
       const item = state.inventory[state.selectedSlot];
+      const radioPlaceBtn = document.getElementById('touch-btn-drop');
+      if (radioPlaceBtn) radioPlaceBtn.classList.toggle('hidden', !(item && item.id === 'radio'));
       if (!item) return;
 
       state.inventory.splice(state.selectedSlot, 1);
@@ -4343,6 +4346,7 @@
         g.add(box, lid, crank, legL, legR, skull, je1, je2, grin);
         g.userData.animParts = { type: 'jester', box, lid, crank, legL, legR, skull, je1, je2, grin };
       }
+      g.frustumCulled = false;
       g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
       applyLowPolyPass(g);
       return g;
@@ -5254,12 +5258,8 @@
       updateHUD();
     }
 
-    function showToast(msg, colorClass = 'border-emerald-400 text-emerald-200') {
-      const el = document.createElement('div');
-      el.className = `px-4 py-2 rounded-lg bg-black/85 border ${colorClass} text-xs sm:text-sm font-bold shadow-xl backdrop-blur transition-opacity duration-300`;
-      el.textContent = msg;
-      document.getElementById('toast-container').appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 350); }, 2600);
+    function showToast() {
+      return;
     }
 
     function fadeTransition(fn) {
@@ -5301,6 +5301,7 @@
         }
         revivePlayerForNewDay();
         playCutscene('takeoff', () => {
+          revivePlayerForNewDay();
           placedRadios = [];
           droppedPhysicsItems = droppedPhysicsItems.filter(d => d.phase === 'ship_landed' || d.phase === 'ship_orbit');
           droppedPhysicsItems.forEach(d => { d.phase = 'ship_orbit'; });
@@ -5605,6 +5606,7 @@
       }
       state.phase = 'ship_orbit';
       state.stamina = 100;
+      sprintExhausted = false;
       state.selectedSlot = 0;
       state.flashlightOn = false;
       state.radioOn = false;
@@ -6085,7 +6087,7 @@
         state.penlightOn = false;
       }
 
-      document.getElementById('twohand-badge').classList.toggle('hidden', !(item && item.twoHanded));
+      document.getElementById('twohand-badge').classList.add('hidden');
 
       flashlight.intensity = state.flashlightOn ? 3.8 : 0;
       coneMat.opacity = state.flashlightOn ? 0.055 : 0;
@@ -6208,6 +6210,12 @@
       const hasCompass = state.inventory.some(i => i.id === 'compass');
       document.getElementById('compass-hud').classList.toggle('hidden', !hasCompass || (state.phase !== 'indoor' && state.phase !== 'outdoor'));
 
+      const radioPlaceBtn = document.getElementById('touch-btn-drop');
+      if (radioPlaceBtn) {
+        const curSlotItem = state.inventory[state.selectedSlot];
+        radioPlaceBtn.classList.toggle('hidden', !(curSlotItem && curSlotItem.id === 'radio'));
+      }
+
       const bar = document.getElementById('inventory-bar');
       bar.innerHTML = '';
       for (let i = 0; i < MAX_INVENTORY; i++) {
@@ -6306,6 +6314,7 @@
 
     const keys = {};
     let touchMove = { x: 0, y: 0, sprint: false };
+    let sprintExhausted = false;
 
     function doJump() {
       if (state.grounded && !state.pcOpen && !state.gameOver && !state.inCutscene) {
@@ -6530,6 +6539,9 @@
         return;
       }
       if (state.debugOpen && e.code === 'Escape') { closeDebugModal(); return; }
+      if (state.onlineOpen && e.code === 'Escape') { closeIngameOnlineModal(); return; }
+      if (state.settingsOpen && e.code === 'Escape') { closeSettingsModal(); return; }
+      if (state.menuOpen && e.code === 'Escape') { closeIngameMenuModal(); return; }
       if (state.pcOpen && e.code === 'Escape') { closePC(); return; }
       if (state.pcOpen || state.monitorOpen || (state.settingsOpen || state.menuOpen || state.onlineOpen) || state.debugOpen || state.gameOver || state.inCutscene) return;
 
@@ -6716,8 +6728,8 @@
     // Multi-touch virtual joystick & independent right-thumb look controls
     const touchMoveZone = document.getElementById('touch-move-zone');
     const touchMoveKnob = document.getElementById('touch-move-knob');
+    const touchSprintPad = document.getElementById('touch-sprint-pad');
     let moveTouchId = null;
-    let touchSprintLocked = false;
     let touchAutoSprint = false;
 
     const updateTouchStick = t => {
@@ -6727,19 +6739,32 @@
       let dy = (t.clientY - (rect.top + rect.height / 2)) / maxR;
       const mag = Math.hypot(dx, dy);
       if (mag > 1) { dx /= mag; dy /= mag; }
-      if (mag < 0.12) { dx = 0; dy = 0; }
+      if (mag < 0.14) { dx = 0; dy = 0; }
       touchMove.x = dx; touchMove.y = dy;
-      touchAutoSprint = mag >= 0.88;
-      touchMove.sprint = touchSprintLocked || touchAutoSprint;
-      touchMoveKnob.style.transform = `translate(${dx * 34}px, ${dy * 34}px)`;
+
+      let inSprintPad = false;
+      if (touchSprintPad) {
+        const sRect = touchSprintPad.getBoundingClientRect();
+        inSprintPad = t.clientY <= sRect.bottom + 4 && t.clientX >= sRect.left - 12 && t.clientX <= sRect.right + 12;
+        touchSprintPad.classList.toggle('bg-sky-500/80', inSprintPad);
+        touchSprintPad.classList.toggle('border-sky-200', inSprintPad);
+        touchSprintPad.classList.toggle('text-white', inSprintPad);
+        touchSprintPad.classList.toggle('scale-105', inSprintPad);
+      }
+      touchAutoSprint = inSprintPad;
+      touchMove.sprint = touchAutoSprint;
+      touchMoveKnob.style.transform = `translate(${dx * 38}px, ${dy * 38}px)`;
     };
 
     const resetTouchStick = () => {
       moveTouchId = null;
       touchMove.x = 0; touchMove.y = 0;
       touchAutoSprint = false;
-      touchMove.sprint = touchSprintLocked;
+      touchMove.sprint = false;
       touchMoveKnob.style.transform = 'translate(0,0)';
+      if (touchSprintPad) {
+        touchSprintPad.classList.remove('bg-sky-500/80', 'border-sky-200', 'text-white', 'scale-105');
+      }
     };
 
     touchMoveZone.addEventListener('touchstart', e => {
@@ -6800,7 +6825,10 @@
       const useBtn = document.getElementById('touch-btn-use');
       let useHandledTouch = false;
       const onUseStart = () => {
-        tryUseOrItem();
+        if (state.pcOpen || state.monitorOpen || (state.settingsOpen || state.menuOpen || state.onlineOpen) || state.debugOpen || state.gameOver || state.inCutscene) return;
+        const curIt = state.inventory[state.selectedSlot];
+        if (curIt && curIt.id === 'walkie') setWalkieTalking(true);
+        else useActiveItem();
       };
       const onUseEnd = () => {
         if (state.walkieOn) setWalkieTalking(false);
@@ -6813,20 +6841,11 @@
       useBtn.addEventListener('mouseleave', () => { if (!useHandledTouch) onUseEnd(); });
     }
     bindTouchAction('touch-btn-drop', () => dropRadioDecoy());
-    bindTouchAction('touch-btn-sprint', () => {
-      touchSprintLocked = !touchSprintLocked;
-      touchMove.sprint = touchSprintLocked || touchAutoSprint;
-      const btn = document.getElementById('touch-btn-sprint');
-      btn.textContent = touchSprintLocked ? 'ダッシュ: ON' : 'ダッシュ: OFF';
-      btn.classList.toggle('bg-sky-600/90', touchSprintLocked);
-      btn.classList.toggle('bg-sky-900/75', !touchSprintLocked);
-    });
     // Allow tapping the interact prompt directly on touch devices
     document.getElementById('interact-prompt').addEventListener('touchstart', e => {
       if (activePickupTarget || activeDeviceTarget) {
         e.preventDefault();
-        if (activePickupTarget) tryInteract();
-        else tryUseOrItem();
+        tryInteract();
       }
     }, { passive: false });
 
@@ -6852,7 +6871,7 @@
           if (len > 0.001) {
             _tmpToTarget.divideScalar(len);
             const dot = _tmpCamDir.dot(_tmpToTarget);
-            if (dot >= 0.84) {
+            if (dot >= (state.touchMode ? 0.78 : 0.84)) {
               const score = d - dot * 1.2;
               if (score < bestDevScore) {
                 bestDevScore = score;
@@ -6870,12 +6889,12 @@
           if (len > 0.001) {
             _tmpToTarget.divideScalar(len);
             const dot = _tmpCamDir.dot(_tmpToTarget);
-            if (dot >= 0.84) {
+            if (dot >= (state.touchMode ? 0.78 : 0.84)) {
               const score = d - dot * 1.2;
               if (score < bestPickDist) {
                 bestPickDist = score;
                 activePickupTarget = {
-                  label: `[E / クリック] ${sc.data.name}${sc.data.twoHanded ? ' [両手持ち]' : ''} (${sc.data.price}￥) を拾う`,
+                  label: `${sc.data.name} ${sc.data.price}￥`,
                   onInteract: () => collectScrap(sc)
                 };
               }
@@ -6892,12 +6911,12 @@
           if (len > 0.001) {
             _tmpToTarget.divideScalar(len);
             const dot = _tmpCamDir.dot(_tmpToTarget);
-            if (dot >= 0.84) {
+            if (dot >= (state.touchMode ? 0.78 : 0.84)) {
               const score = d - dot * 1.2;
               if (score < bestPickDist) {
                 bestPickDist = score;
                 activePickupTarget = {
-                  label: `[E / クリック] ${dr.itemData.name}${dr.itemData.twoHanded ? ' [両手持ち]' : ''} を拾う`,
+                  label: `${dr.itemData.name}`,
                   onInteract: () => pickupDroppedItem(dr)
                 };
               }
@@ -6910,23 +6929,28 @@
 
       const promptEl = document.getElementById('interact-prompt');
       const cross = document.getElementById('crosshair');
-      if ((activeDeviceTarget || activePickupTarget) && !state.pcOpen && !state.inCutscene) {
+      const interactBtn = document.getElementById('touch-btn-interact');
+      if ((activeDeviceTarget || activePickupTarget) && !state.pcOpen && !state.monitorOpen && !state.settingsOpen && !state.menuOpen && !state.onlineOpen && !state.debugOpen && !state.isDead && !state.spectating && !state.gameOver && !state.inCutscene) {
         const parts = [];
-        if (activeDeviceTarget) parts.push(activeDeviceTarget.label.replace(/^\[E\]\s*/, '[使用] '));
+        if (activeDeviceTarget) {
+          parts.push(state.touchMode ? activeDeviceTarget.label.replace(/^\[(E|使用)\]\s*/, '[調べる] ') : activeDeviceTarget.label.replace(/^\[E\]\s*/, '[使用] '));
+        }
         if (activePickupTarget) parts.push(activePickupTarget.label);
         document.getElementById('interact-text').textContent = parts.join(' / ');
         promptEl.classList.remove('hidden');
         cross.classList.add('active');
+        if (interactBtn) interactBtn.classList.add('ring-2', 'ring-emerald-200', 'scale-105');
       } else {
         promptEl.classList.add('hidden');
         cross.classList.remove('active');
+        if (interactBtn) interactBtn.classList.remove('ring-2', 'ring-emerald-200', 'scale-105');
       }
     }
 
     function tryInteract() {
-      if (activePickupTarget && !state.pcOpen && !state.monitorOpen && !(state.settingsOpen || state.menuOpen || state.onlineOpen) && !state.gameOver && !state.inCutscene) {
-        activePickupTarget.onInteract();
-      }
+      if (state.pcOpen || state.monitorOpen || (state.settingsOpen || state.menuOpen || state.onlineOpen) || state.gameOver || state.inCutscene) return;
+      if (activePickupTarget) activePickupTarget.onInteract();
+      else if (activeDeviceTarget) activeDeviceTarget.onInteract();
     }
 
     function tryUseOrItem(allowPickup = false) {
@@ -7074,10 +7098,20 @@
         const dx = pos.x - cx, dz = pos.z - cz;
         const distSq = dx * dx + dz * dz;
         if (distSq < r * r) {
-          const dist = Math.sqrt(distSq) || 0.001;
-          const overlap = r - dist;
-          pos.x += (dx / dist) * overlap;
-          pos.z += (dz / dist) * overlap;
+          if (distSq < 1e-6) {
+            const dl = pos.x - c.minX, dr = c.maxX - pos.x;
+            const dt2 = pos.z - c.minZ, db = c.maxZ - pos.z;
+            const m = Math.min(dl, dr, dt2, db);
+            if (m === dl) pos.x = c.minX - r;
+            else if (m === dr) pos.x = c.maxX + r;
+            else if (m === dt2) pos.z = c.minZ - r;
+            else pos.z = c.maxZ + r;
+          } else {
+            const dist = Math.sqrt(distSq);
+            const overlap = r - dist;
+            pos.x += (dx / dist) * overlap;
+            pos.z += (dz / dist) * overlap;
+          }
         }
       }
     }
@@ -7151,10 +7185,18 @@
         moveZ += touchMove.y;
 
         const isMoving = Math.abs(moveX) > 0.05 || Math.abs(moveZ) > 0.05;
-        const wantsSprint = (keys['ShiftLeft'] || keys['ShiftRight'] || touchMove.sprint) && isMoving && state.stamina > 2;
-        if (debugState.infStamina) state.stamina = 100;
-        else if (wantsSprint) state.stamina = Math.max(0, state.stamina - (hasBoots ? 16 : 24) * dt);
-        else state.stamina = Math.min(100, state.stamina + (hasBoots ? 22 : 14) * dt);
+        const sprintHeld = !!(keys['ShiftLeft'] || keys['ShiftRight'] || touchMove.sprint);
+        if (!sprintHeld) sprintExhausted = false;
+        const wantsSprint = sprintHeld && !sprintExhausted && isMoving && state.stamina > 0;
+        if (debugState.infStamina) {
+          state.stamina = 100;
+          sprintExhausted = false;
+        } else if (wantsSprint) {
+          state.stamina = Math.max(0, state.stamina - (hasBoots ? 16 : 24) * dt);
+          if (state.stamina <= 0) sprintExhausted = true;
+        } else {
+          state.stamina = Math.min(100, state.stamina + (hasBoots ? 22 : 14) * dt);
+        }
 
         const dbgSpeedMult = 1 + (debugState.speedLevel - 1) * 0.5;
         if (isMoving) {
@@ -7652,7 +7694,7 @@
           const prevX = en.pos.x, prevZ = en.pos.z;
           const stepDist = moveSpd * dt;
           en.pos.addScaledVector(moveDir, stepDist);
-          resolveCollision(en.pos, 0.45);
+          resolveCollision(en.pos, 0.65);
           let actualMove = Math.hypot(en.pos.x - prevX, en.pos.z - prevZ);
           if (actualMove < stepDist * 0.25) {
             if (isPatrolling) {
@@ -7663,19 +7705,18 @@
               const perp = new THREE.Vector3(-moveDir.z * en._slideSign, 0, moveDir.x * en._slideSign);
               en.pos.set(prevX, en.pos.y, prevZ);
               en.pos.addScaledVector(perp, stepDist * 0.9);
-              resolveCollision(en.pos, 0.45);
+              resolveCollision(en.pos, 0.65);
               actualMove = Math.hypot(en.pos.x - prevX, en.pos.z - prevZ);
               if (actualMove < stepDist * 0.2) {
                 en._slideSign *= -1;
                 en.pos.set(prevX, en.pos.y, prevZ);
                 en.pos.addScaledVector(perp, -stepDist * 0.9);
-                resolveCollision(en.pos, 0.45);
+                resolveCollision(en.pos, 0.65);
               }
             }
           }
           const egy = getGroundHeightFn(en.pos.x, en.pos.z, en.pos.y);
           if (egy >= -0.2) en.pos.y = egy;
-          en.mesh.position.set(en.pos.x, en.pos.y, en.pos.z);
           if (isPatrolling) {
             en.mesh.lookAt(en.pos.x + moveDir.x, en.pos.y, en.pos.z + moveDir.z);
           } else {
@@ -7685,7 +7726,10 @@
           en.ref.rotY = en.mesh.rotation.y;
           en.ref.floor = en.pos.y >= 3.0 ? 2 : 1;
           moved = Math.hypot(en.pos.x - prevX, en.pos.z - prevZ) > 0.002;
+        } else {
+          resolveCollision(en.pos, 0.65);
         }
+        en.mesh.position.set(en.pos.x, en.pos.y, en.pos.z);
         en._hostMoving = moved;
         en.ref._moving = moved;
 
@@ -7735,15 +7779,7 @@
       }
       if (vcState.pitchTimer > 0) {
         vcState.pitchTimer = Math.max(0, vcState.pitchTimer - dt);
-        const gHud = document.getElementById('gas-voice-hud');
-        const gTxt = document.getElementById('gas-voice-text');
-        if (vcState.pitchTimer > 0) {
-          gHud.classList.remove('hidden');
-          gTxt.textContent = `🧪 ガス効果: ${vcState.pitchMode === 'high' ? '超高音ボイス' : '超低音ボイス'} (${Math.ceil(vcState.pitchTimer)}s)`;
-        } else {
-          vcState.pitchMode = 'normal';
-          gHud.classList.add('hidden');
-        }
+        if (vcState.pitchTimer <= 0) vcState.pitchMode = 'normal';
       }
 
       updateVitalsUI();
@@ -8233,6 +8269,7 @@
         if (state.phase !== 'ship_landed' || state.inCutscene) return;
         revivePlayerForNewDay();
         playCutscene('takeoff', () => {
+          revivePlayerForNewDay();
           placedRadios = [];
           if (state.day >= MAX_DAYS) {
             if (state.quota >= state.quotaTarget) {
